@@ -3,9 +3,10 @@ import { Nut, TruongNhap, VungNhap, OChon } from '../../components/GiaoDienCoBan
 import OChonTimKiem, { type LuaChon } from '../../components/OChonTimKiem'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useTaiDuLieu } from '../../hooks/useTaiDuLieu'
-import { SAN_PHAM_MOI, type DongForm } from '../../lib/dongPhieuKho'
+import { SAN_PHAM_MOI, tachSerial, type DongForm } from '../../lib/dongPhieuKho'
 import { NHAN_TRANG_THAI_SAN_PHAM } from '../../constants'
 import type { DanhMucDayDu, SanPhamKho } from '../../types'
+import ChonSerialTrongKho from './ChonSerialTrongKho'
 
 type Props = {
   loai: 'nhap' | 'xuat'
@@ -24,6 +25,8 @@ export default function DongPhieuKho({ loai, dong, cacDanhMuc, coTheXoa, onDoi, 
   const { duLieu: ketQuaTim = [] } = useTaiDuLieu<SanPhamKho[]>(laMoi && tuKhoaTim.length < 3 ? null : '/phieu-kho/san-pham', { query: tuKhoaTim || undefined })
   const cacTenTuongTu = laMoi && tuKhoaTim.length >= 3 ? ketQuaTim.slice(0, 3) : []
   const cacSanPham = laNhap ? ketQuaTim : ketQuaTim.filter((sp) => sp.tonKho > 0)
+  const cacSerialDaChon = tachSerial(dong.serial)
+  const dangChonSerial = !laNhap && cacSerialDaChon.length > 0
 
   const cacLuaChon: LuaChon[] = [
     ...cacSanPham.map((sp) => ({
@@ -48,6 +51,8 @@ export default function DongPhieuKho({ loai, dong, cacDanhMuc, coTheXoa, onDoi, 
               sanPhamId: giaTri,
               tenDaChon: cacLuaChon.find((luaChon) => luaChon.value === giaTri)?.label ?? '',
               tonKho: cacSanPham.find((sp) => String(sp.id) === giaTri)?.tonKho ?? null,
+              serial: '',
+              soLuong: '1',
             })
           }
           onTim={setTuKhoaGo}
@@ -97,23 +102,35 @@ export default function DongPhieuKho({ loai, dong, cacDanhMuc, coTheXoa, onDoi, 
         required
         value={dong.soLuong}
         onChange={(e) => onDoi({ soLuong: e.currentTarget.value })}
-        hint={!laNhap && dong.tonKho !== null ? `Còn ${dong.tonKho} trong kho` : undefined}
+        disabled={dangChonSerial}
+        hint={dangChonSerial ? 'Số lượng theo số serial đã chọn' : !laNhap && dong.tonKho !== null ? `Còn ${dong.tonKho} trong kho` : undefined}
       />
-      <details>
-        <summary className="cursor-pointer text-sm font-semibold text-brand">{laNhap ? 'Nhập serial có sẵn (không bắt buộc)' : 'Chỉ định serial cụ thể (không bắt buộc)'}</summary>
-        <VungNhap
-          label="Số serial từng chiếc"
-          value={dong.serial}
-          onChange={(e) => onDoi({ serial: e.currentTarget.value })}
-          placeholder={'SN-CPU5600-0001\nSN-CPU5600-0002'}
-          className="mt-2"
-        />
-        <span className="mt-1 block text-sm text-muted">
-          {laNhap
-            ? 'Để trống thì hệ thống tự cấp số theo dạng SN-MÃ-SỐ. Nếu nhập, mỗi dòng một serial và số dòng bằng số lượng.'
-            : 'Để trống thì lấy các chiếc nhập sớm nhất. Với hàng hỏng hoặc mất, nên nhập đúng serial của chiếc đó (mỗi dòng một serial, số dòng bằng số lượng).'}
-        </span>
-      </details>
+      {laNhap ? (
+        <details>
+          <summary className="cursor-pointer text-sm font-semibold text-brand">Nhập serial có sẵn (không bắt buộc)</summary>
+          <VungNhap
+            label="Số serial từng chiếc"
+            value={dong.serial}
+            onChange={(e) => onDoi({ serial: e.currentTarget.value })}
+            placeholder={'SN-CPU5600-0001\nSN-CPU5600-0002'}
+            className="mt-2"
+          />
+          <span className="mt-1 block text-sm text-muted">
+            {laNhap
+              ? 'Để trống thì hệ thống tự cấp số theo dạng SN-MÃ-SỐ. Nếu nhập, mỗi dòng một serial và số dòng bằng số lượng.'
+              : 'Để trống thì lấy các chiếc nhập sớm nhất. Với hàng hỏng hoặc mất, nên nhập đúng serial của chiếc đó (mỗi dòng một serial, số dòng bằng số lượng).'}
+          </span>
+        </details>
+      ) : (
+        dong.sanPhamId && (
+          <ChonSerialTrongKho
+            key={dong.sanPhamId}
+            idSanPham={dong.sanPhamId}
+            daChon={cacSerialDaChon}
+            onDoi={(cacSerial) => onDoi({ serial: cacSerial.join('\n'), soLuong: cacSerial.length > 0 ? String(cacSerial.length) : '1' })}
+          />
+        )
+      )}
     </fieldset>
   )
 }

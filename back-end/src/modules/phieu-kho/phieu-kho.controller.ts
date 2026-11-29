@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Query, Req } from '@nestjs/common';
 import { PhieuKhoService } from './phieu-kho.service';
 import { NhapKhoDTO } from './dto/nhap-kho.dto';
 import { LocPhieuKhoDTO } from './dto/loc-phieu-kho.dto';
 import { XuatKhoDTO } from './dto/xuat-kho.dto';
+import { LocSerialDTO } from './dto/loc-serial.dto';
 import { ChiNhanVien } from '../../common/decorators/nhan-vien-decorator';
 import { ViTri } from '../../common/enums/vi-tri.enum';
 import type { YeuCauDaXacThuc } from '../../common/guards/jwt-auth.guard';
@@ -20,6 +21,11 @@ export class PhieuKhoController {
   @Get('san-pham')
   timSanPham(@Query('query') query?: string) {
     return this.phieuKhoService.timSanPham(query?.trim() || undefined)
+  }
+
+  @Get('san-pham/:id/serial')
+  timSerialTrongKho(@Param('id', ParseIntPipe) id: number, @Query() loc: LocSerialDTO) {
+    return this.phieuKhoService.timSerialTrongKho(id, loc)
   }
 
   @Post('nhap')

@@ -16,13 +16,13 @@ export default function PhanTrang({ trang, tongTrang, tong, donVi, onDoiTrang }:
       </span>
       {tongTrang > 1 && (
         <span className="flex items-center gap-2">
-          <Nut size="sm" variant="soft" disabled={trang <= 1} onClick={() => onDoiTrang(trang - 1)}>
+          <Nut type="button" size="sm" variant="soft" disabled={trang <= 1} onClick={() => onDoiTrang(trang - 1)}>
             Trang trước
           </Nut>
           <span>
             Trang {trang}/{tongTrang}
           </span>
-          <Nut size="sm" variant="soft" disabled={trang >= tongTrang} onClick={() => onDoiTrang(trang + 1)}>
+          <Nut type="button" size="sm" variant="soft" disabled={trang >= tongTrang} onClick={() => onDoiTrang(trang + 1)}>
             Trang sau
           </Nut>
         </span>

@@ -1,9 +1,10 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { DangKyDTO } from './dto/dang-ky.dto';
 import { DangNhapDTO } from './dto/dang-nhap.dto';
 import { QuenMatKhauDTO } from './dto/quan-mat-khau.dto';
 import { DatLaiMatKhauKhachDTO } from './dto/dat-lai-mat-khau-khach.dto';
+import { JwtAuthGuard, type YeuCauDaXacThuc } from '../../common/guards/jwt-auth.guard';
 
 @Controller('auth')
 export class AuthController {
@@ -20,6 +21,12 @@ export class AuthController {
     @HttpCode(HttpStatus.OK)
     dangNhap(@Body() dto: DangNhapDTO) {
         return this.authService.dangNhap(dto)
+    }
+
+    @Get('toi')
+    @UseGuards(JwtAuthGuard)
+    thongTinHienTai(@Req() yeuCau: YeuCauDaXacThuc) {
+        return this.authService.thongTinHienTai(yeuCau.user!.sub)
     }
 
     @Post('quen-mat-khau')

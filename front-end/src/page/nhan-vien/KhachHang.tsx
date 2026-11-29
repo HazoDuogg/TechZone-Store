@@ -151,6 +151,7 @@ export default function KhachHang() {
                   <th className={th}>Số đơn</th>
                   <th className={th}>Đã chi tiêu</th>
                   <th className={th}>Đơn gần nhất</th>
+                  <th className={th}>Ghi chú chăm sóc</th>
                   <th className={th}>
                     <span className="sr-only">Thao tác</span>
                   </th>
@@ -170,6 +171,9 @@ export default function KhachHang() {
                     <td className={cx(td, 'tabular-nums')}>{kh.soDon}</td>
                     <td className={cx(td, 'font-semibold whitespace-nowrap tabular-nums')}>{tienVND(kh.tongChiTieu)}</td>
                     <td className={cx(td, 'whitespace-nowrap text-muted')}>{kh.donGanNhat ? ngayVN(kh.donGanNhat) : '—'}</td>
+                    <td className={cx(td, 'max-w-56 text-sm', kh.ghiChu ? '' : 'text-muted')} title={kh.ghiChu ?? undefined}>
+                      <span className="line-clamp-2">{kh.ghiChu || '—'}</span>
+                    </td>
                     <td className={td}>
                       <Nut size="sm" variant="soft" onClick={() => setIdDangXem(kh.id)}>
                         Xem

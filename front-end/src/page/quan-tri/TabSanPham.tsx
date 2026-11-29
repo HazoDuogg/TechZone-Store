@@ -50,6 +50,17 @@ export default function TabSanPham() {
     }
   }
 
+  async function xoa(sanPham: SanPhamQuanTri) {
+    if (!window.confirm(`Xóa vĩnh viễn ${sanPham.ten}? Không khôi phục được.`)) return
+    try {
+      await api.delete(`/san-pham/${sanPham.id}`)
+      if (dsSanPham.length === 1 && trang > 1) setTrang(trang - 1)
+      taiLai()
+    } catch (err) {
+      hienThongBao('Không xóa được sản phẩm', layThongBaoLoi(err))
+    }
+  }
+
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -141,16 +152,12 @@ export default function TabSanPham() {
                     </td>
                     <td className={cx(td, 'whitespace-nowrap')}>
                       <div className="grid grid-cols-[32px_1fr] items-center gap-2">
-                        <span className="font-bold tabular-nums text-right">
-                          {sp.tonKho}
-                        </span>
+                        <span className="font-bold tabular-nums text-right">{sp.tonKho}</span>
                         <NhanTonKho n={sp.tonKho} />
                       </div>
                     </td>
                     <td className={cx(td, 'whitespace-nowrap')}>
-                      <Nhan tone={MAU_TRANG_THAI[sp.trangThai]}>
-                        {NHAN_TRANG_THAI_SAN_PHAM[sp.trangThai]}
-                      </Nhan>
+                      <Nhan tone={MAU_TRANG_THAI[sp.trangThai]}>{NHAN_TRANG_THAI_SAN_PHAM[sp.trangThai]}</Nhan>
                     </td>
                     <td className={cx(td, 'whitespace-nowrap')}>
                       <Nut size="sm" variant="soft" onClick={() => setDangSua(sp.id)}>
@@ -158,6 +165,15 @@ export default function TabSanPham() {
                       </Nut>{' '}
                       <Nut size="sm" variant={sp.trangThai === 'dang_ban' ? 'danger' : 'soft'} onClick={() => doiTrangThai(sp)}>
                         {sp.trangThai === 'dang_ban' ? 'Ngừng bán' : 'Mở bán'}
+                      </Nut>{' '}
+                      <Nut
+                        size="sm"
+                        variant="danger"
+                        disabled={sp.trangThai !== 'ngung_ban'}
+                        title={sp.trangThai !== 'ngung_ban' ? 'Chỉ xóa được sản phẩm đã ngừng bán' : undefined}
+                        onClick={() => xoa(sp)}
+                      >
+                        Xóa
                       </Nut>
                     </td>
                   </tr>

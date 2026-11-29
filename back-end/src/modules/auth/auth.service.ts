@@ -44,11 +44,28 @@ export class AuthService {
             vaiTro: taiKhoan.vaiTro
         })
 
-        const hoSoTaiKhoan = taiKhoan.vaiTro === VaiTro.KHACH_HANG ? this.dataSource.getRepository(KhachHang) : this.dataSource.getRepository(NhanVien)
-        const hoSo = await hoSoTaiKhoan?.findOne({ where: { taiKhoan: { id: taiKhoan.id } } })
+        return { accessToken, taiKhoan: await this.thongTinTaiKhoan(taiKhoan) }
+    }
+
+    async thongTinHienTai(idTaiKhoan: number) {
+        const taiKhoan = await this.dataSource.getRepository(TaiKhoan).findOne({ where: { id: idTaiKhoan } })
+        if (!taiKhoan) {
+            throw new UnauthorizedException('Tài khoản không còn tồn tại')
+        }
+        return this.thongTinTaiKhoan(taiKhoan)
+    }
+
+    private async thongTinTaiKhoan(taiKhoan: TaiKhoan) {
+        const repo = taiKhoan.vaiTro === VaiTro.KHACH_HANG ? this.dataSource.getRepository(KhachHang) : this.dataSource.getRepository(NhanVien)
+        const hoSo = await repo.findOne({ where: { taiKhoan: { id: taiKhoan.id } } })
         return {
-            accessToken,
-            taiKhoan: { id: taiKhoan.id, email: taiKhoan.email, vaiTro: taiKhoan.vaiTro, hoTen: hoSo?.hoTen, soDienThoai: hoSo?.soDienThoai, viTri: hoSo && 'viTri' in hoSo ? hoSo.viTri : undefined }
+            id: taiKhoan.id,
+            email: taiKhoan.email,
+            vaiTro: taiKhoan.vaiTro,
+            hoTen: hoSo?.hoTen,
+            soDienThoai: hoSo?.soDienThoai,
+            viTri: hoSo && 'viTri' in hoSo ? hoSo.viTri : undefined,
+            quyenThem: hoSo && 'quyenThem' in hoSo ? hoSo.quyenThem : undefined,
         }
     }
 

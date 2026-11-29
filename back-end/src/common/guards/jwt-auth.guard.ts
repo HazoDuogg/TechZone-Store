@@ -8,7 +8,7 @@ import { layNguoiDungHienTai } from './lay-nguoi-dung';
 
 export type DuLieuToken = { sub: number, vaiTro: VaiTro }
 
-export type NguoiDungHienTai = { sub: number, vaiTro: VaiTro, viTri?: ViTri }
+export type NguoiDungHienTai = { sub: number, vaiTro: VaiTro, viTri?: ViTri, quyenThem?: ViTri[] }
 
 export type YeuCauDaXacThuc = Request & { user?: NguoiDungHienTai }
 

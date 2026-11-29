@@ -24,6 +24,7 @@ export type PhieuKho = {
   ghiChu: string | null
   tongSoLuong: number
   cacDong: DongPhieuKho[]
+  cacSerial: string[]
 }
 
 export type KetQuaPhieuKho = {
@@ -53,4 +54,18 @@ export type BienBanKiemKe = {
   soSanPhamLech: number
   tongChenhLech: number
   cacDong: DongKiemKe[]
+}
+
+export type SerialTrongKho = {
+  soSerial: string
+  ngayNhap: string
+}
+
+export type KetQuaSerialTrongKho = {
+  sanPham: { id: number; ten: string }
+  duLieu: SerialTrongKho[]
+  tong: number
+  trang: number
+  soLuong: number
+  tongTrang: number
 }

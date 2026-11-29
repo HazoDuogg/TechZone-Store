@@ -18,7 +18,8 @@ export class VaiTroGuard implements CanActivate {
       throw new ForbiddenException('Bạn không có quyền thực hiện thao tác này')
     }
 
-    if (viTriDuocPhep?.length && nguoiDung.vaiTro === VaiTro.NHAN_VIEN && (!nguoiDung.viTri || !viTriDuocPhep.includes(nguoiDung.viTri))) {
+    const cacViTriCuaNguoiDung = nguoiDung.viTri ? [nguoiDung.viTri, ...(nguoiDung.quyenThem ?? [])] : []
+    if (viTriDuocPhep?.length && nguoiDung.vaiTro === VaiTro.NHAN_VIEN && !viTriDuocPhep.some((viTri) => cacViTriCuaNguoiDung.includes(viTri))) {
       throw new ForbiddenException('Vị trí của bạn không có quyền thực hiện thao tác này')
     }
     return true

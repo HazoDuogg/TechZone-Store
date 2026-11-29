@@ -41,6 +41,7 @@ CREATE TABLE nhan_vien (
   so_dien_thoai  VARCHAR(15)  NOT NULL,
   vi_tri         ENUM('ban_hang','ky_thuat','kho') NOT NULL,
   trang_thai     ENUM('hoat_dong','nghi_viec') NOT NULL DEFAULT 'hoat_dong',
+  quyen_them     SET('ban_hang','ky_thuat','kho') NOT NULL DEFAULT '',
   ngay_tao       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_nhan_vien_tai_khoan (id_tai_khoan),
@@ -127,17 +128,29 @@ CREATE TABLE chi_tiet_don_hang (
   FOREIGN KEY (id_san_pham) REFERENCES san_pham(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE phieu_nhap_xuat (
+  id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_nhan_vien  INT UNSIGNED NOT NULL,
+  loai          ENUM('nhap','xuat') NOT NULL,
+  ngay_lap      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ghi_chu       VARCHAR(255) NULL,
+  PRIMARY KEY (id),
+  FOREIGN KEY (id_nhan_vien) REFERENCES nhan_vien(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE chi_tiet_san_pham (
   id                    INT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_san_pham           INT UNSIGNED NOT NULL,
   id_chi_tiet_don_hang  INT UNSIGNED NULL,
+  id_phieu_nhap         INT UNSIGNED NULL,
   so_serial             VARCHAR(50) NOT NULL,
   trang_thai            ENUM('trong_kho','da_ban','dang_bao_hanh','loi') NOT NULL DEFAULT 'trong_kho',
   ngay_nhap             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_ctsp_serial (so_serial),
   FOREIGN KEY (id_san_pham) REFERENCES san_pham(id),
-  FOREIGN KEY (id_chi_tiet_don_hang) REFERENCES chi_tiet_don_hang(id)
+  FOREIGN KEY (id_chi_tiet_don_hang) REFERENCES chi_tiet_don_hang(id),
+  FOREIGN KEY (id_phieu_nhap) REFERENCES phieu_nhap_xuat(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE thanh_toan (
@@ -150,16 +163,6 @@ CREATE TABLE thanh_toan (
   ngay_thanh_toan  DATETIME NULL,
   PRIMARY KEY (id),
   FOREIGN KEY (id_don_hang) REFERENCES don_hang(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE phieu_nhap_xuat (
-  id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  id_nhan_vien  INT UNSIGNED NOT NULL,
-  loai          ENUM('nhap','xuat') NOT NULL,
-  ngay_lap      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  ghi_chu       VARCHAR(255) NULL,
-  PRIMARY KEY (id),
-  FOREIGN KEY (id_nhan_vien) REFERENCES nhan_vien(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE chi_tiet_phieu_kho (

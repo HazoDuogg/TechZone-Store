@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { CAC_VI_TRI, type ViTri } from '../constants'
+import { useGioHang } from '../store/gioHang'
 
 export type NguoiDung = {
   id: number
@@ -8,6 +9,7 @@ export type NguoiDung = {
   hoTen: string | null
   soDienThoai: string | null
   viTri?: ViTri
+  quyenThem?: ViTri[]
 }
 
 type AuthState = {
@@ -42,6 +44,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   accessToken: nguoiDungDaLuu ? localStorage.getItem('accessToken') : null,
   user: nguoiDungDaLuu,
   login: ({ accessToken, user }) => {
+    const nguoiTruoc = useAuthStore.getState().user
+    if (nguoiTruoc && nguoiTruoc.id !== user.id) useGioHang.getState().lamTrong()
     localStorage.setItem('accessToken', accessToken)
     localStorage.setItem('user', JSON.stringify(user))
     set({ accessToken, user })
@@ -60,6 +64,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   logout: () => {
     localStorage.removeItem('accessToken')
     localStorage.removeItem('user')
+    useGioHang.getState().lamTrong()
     set({ accessToken: null, user: null })
   },
 }))

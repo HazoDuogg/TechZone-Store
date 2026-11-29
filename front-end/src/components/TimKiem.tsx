@@ -14,6 +14,8 @@ type GoiY = {
   anh: string | null
 }
 
+type NoiBat = { id: number; ten: string }
+
 export default function TimKiem() {
   const chuyenTrang = useNavigate()
   const [tuKhoa, setTuKhoa] = useState('')
@@ -26,6 +28,9 @@ export default function TimKiem() {
   const { duLieu: dsGoiY = [], dangTai } = useTaiDuLieu<GoiY[]>(tuKhoaTre.length >= 2 ? '/san-pham/goi-y' : null, { query: tuKhoaTre })
   const hienKhung = dangMo && tuKhoaSach.length >= 2 && (dangTai || dsGoiY.length > 0)
   const hienGoiY = hienKhung && !dangTai && dsGoiY.length > 0
+  const { duLieu: dsNoiBat = [] } = useTaiDuLieu<NoiBat[]>(dangMo && !tuKhoaSach ? '/san-pham/noi-bat' : null, { soLuong: 6 })
+  const hienNoiBat = dangMo && !tuKhoaSach && dsNoiBat.length > 0
+  const dsDangHien = hienNoiBat ? dsNoiBat : hienGoiY ? dsGoiY : []
 
   useBamRaNgoai(khung, dangMo, () => setDangMo(false))
 
@@ -43,15 +48,15 @@ export default function TimKiem() {
   }
 
   function khiNhanPhim(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'ArrowDown' && hienGoiY) {
+    if (e.key === 'ArrowDown' && dsDangHien.length > 0) {
       e.preventDefault()
-      setViTriChon((v: number) => (v + 1) % dsGoiY.length)
-    } else if (e.key === 'ArrowUp' && hienGoiY) {
+      setViTriChon((v: number) => (v + 1) % dsDangHien.length)
+    } else if (e.key === 'ArrowUp' && dsDangHien.length > 0) {
       e.preventDefault()
-      setViTriChon((v: number) => (v <= 0 ? dsGoiY.length - 1 : v - 1))
-    } else if (e.key === 'Enter' && hienGoiY && viTriChon >= 0) {
+      setViTriChon((v: number) => (v <= 0 ? dsDangHien.length - 1 : v - 1))
+    } else if (e.key === 'Enter' && dsDangHien.length > 0 && viTriChon >= 0) {
       e.preventDefault()
-      chonSanPham(dsGoiY[viTriChon].id)
+      chonSanPham(dsDangHien[viTriChon].id)
     }
   }
 
@@ -85,6 +90,25 @@ export default function TimKiem() {
           className="h-11 w-full max-w-xl rounded-md bg-surface px-4 text-[15px] focus:bg-white focus:outline-2 focus:outline-brand"
         />
       </form>
+      {hienNoiBat && (
+        <div className="absolute top-full left-0 z-40 mt-2 w-full max-w-xl overflow-hidden rounded-lg bg-white p-1.5 shadow-lg ring-1 ring-black/10">
+          <p className="px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-muted uppercase">Sản phẩm nổi bật</p>
+          <ul role="listbox">
+            {dsNoiBat.map((sp, i) => (
+              <li key={sp.id} role="option" aria-selected={i === viTriChon}>
+                <button
+                  type="button"
+                  onClick={() => chonSanPham(sp.id)}
+                  onMouseEnter={() => setViTriChon(i)}
+                  className={cx('block w-full truncate rounded-md px-3 py-2 text-left text-[15px] font-medium transition-colors', i === viTriChon ? 'bg-surface' : '')}
+                >
+                  {sp.ten}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {hienKhung && (
         <ul role="listbox" className="absolute top-full left-0 z-40 mt-2 w-full max-w-xl overflow-hidden rounded-lg bg-white p-1.5 shadow-lg ring-1 ring-black/10">
           {dangTai ? (

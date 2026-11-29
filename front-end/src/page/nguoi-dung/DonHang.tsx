@@ -30,7 +30,7 @@ function LichSuDon() {
           <Link to="/dang-nhap" className="font-semibold text-brand">
             Đăng nhập
           </Link>{' '}
-          hoặc dùng tab Tra cứu đơn hàng nếu bạn đặt không cần tài khoản.
+          hoặc dùng Tra cứu đơn hàng.
         </TrangTrong>
       </div>
     )

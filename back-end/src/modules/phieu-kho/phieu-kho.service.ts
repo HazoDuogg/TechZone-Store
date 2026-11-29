@@ -12,6 +12,7 @@ import { NhapKhoDTO } from './dto/nhap-kho.dto';
 import { LocPhieuKhoDTO } from './dto/loc-phieu-kho.dto';
 import { XuatKhoDTO } from './dto/xuat-kho.dto';
 import { LyDoXuatKho } from '../../common/enums/ly-do-xuat-kho.enum';
+import { LocSerialDTO } from './dto/loc-serial.dto';
 
 const NHAN_LY_DO: Record<LyDoXuatKho, string> = {
   [LyDoXuatKho.TRA_NHA_CUNG_CAP]: 'Trả nhà cung cấp',
@@ -53,6 +54,16 @@ export class PhieuKhoService {
         .getRawMany<{ idPhieu: number; idSanPham: number; ten: string; soLuong: number }>()
       : []
 
+    const idCacPhieuNhap = dsPhieu.filter((p) => p.loai === LoaiPhieuKho.NHAP).map((p) => p.id)
+    const cacSerialDaNhap = idCacPhieuNhap.length
+      ? await this.dataSource.getRepository(ChiTietSanPham).createQueryBuilder('c')
+        .select('c.id_phieu_nhap', 'idPhieu')
+        .addSelect('c.so_serial', 'soSerial')
+        .where('c.id_phieu_nhap IN (:...idCacPhieuNhap)', { idCacPhieuNhap })
+        .orderBy('c.id', 'ASC')
+        .getRawMany<{ idPhieu: number; soSerial: string }>()
+      : []
+
     return {
       duLieu: dsPhieu.map((p) => {
         const dongCuaPhieu = cacDong.filter((d) => d.idPhieu === p.id).map(({ idSanPham, ten, soLuong }) => ({ idSanPham, ten, soLuong }))
@@ -65,8 +76,34 @@ export class PhieuKhoService {
           ghiChu: p.ghiChu,
           tongSoLuong: dongCuaPhieu.reduce((tongSl, d) => tongSl + d.soLuong, 0),
           cacDong: dongCuaPhieu,
+          cacSerial: cacSerialDaNhap.filter((d) => d.idPhieu === p.id).map((d) => d.soSerial),
         }
       }),
+      tong,
+      trang,
+      soLuong,
+      tongTrang: Math.ceil(tong / soLuong),
+    }
+  }
+
+  async timSerialTrongKho(idSanPham: number, loc: LocSerialDTO) {
+    const sanPham = await this.dataSource.getRepository(SanPham).findOne({ where: { id: idSanPham } })
+    if (!sanPham) {
+      throw new NotFoundException('Không tìm thấy sản phẩm')
+    }
+
+    const trang = loc.trang ?? 1
+    const soLuong = loc.soLuong ?? 50
+    const query = this.dataSource.getRepository(ChiTietSanPham).createQueryBuilder('c')
+      .where('c.id_san_pham = :idSanPham', { idSanPham })
+      .andWhere("c.trang_thai = 'trong_kho'")
+    if (loc.query) query.andWhere('c.so_serial LIKE :q', { q: `%${loc.query}%` })
+
+    const [cacSerial, tong] = await query.orderBy('c.ngay_nhap', 'ASC').addOrderBy('c.id', 'ASC').skip((trang - 1) * soLuong).take(soLuong).getManyAndCount()
+
+    return {
+      sanPham: { id: sanPham.id, ten: sanPham.ten },
+      duLieu: cacSerial.map((serial) => ({ soSerial: serial.soSerial, ngayNhap: serial.ngayNhap })),
       tong,
       trang,
       soLuong,
@@ -121,7 +158,7 @@ export class PhieuKhoService {
           }
 
           const cacSerial = dong.cacSerial ?? (await this.sinhSerial(manager, sanPham.id, dong.soLuong))
-          await manager.save(ChiTietSanPham, cacSerial.map((soSerial) => ({ sanPham: { id: sanPham.id }, soSerial })))
+          await manager.save(ChiTietSanPham, cacSerial.map((soSerial) => ({ sanPham: { id: sanPham.id }, phieuNhap: { id: phieu.id }, soSerial })))
           await manager.save(ChiTietPhieuKho, { phieuNhapXuat: phieu, sanPham: { id: sanPham.id }, soLuong: dong.soLuong })
           ketQua.push({ idSanPham: sanPham.id, ten: sanPham.ten, soLuong: dong.soLuong, sanPhamMoi: !!dong.sanPhamMoi, cacSerial })
         }

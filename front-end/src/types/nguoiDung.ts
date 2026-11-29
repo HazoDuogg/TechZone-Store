@@ -5,6 +5,7 @@ export type NhanVien = {
   hoTen: string
   soDienThoai: string
   viTri: ViTri
+  quyenThem: ViTri[]
   trangThai: 'hoat_dong' | 'nghi_viec'
   ngayTao: string
   email: string
@@ -17,6 +18,7 @@ export type KhachHangTomTat = {
   soDienThoai: string
   ngayTao: string
   trangThaiTaiKhoan: 'hoat_dong' | 'khoa'
+  ghiChu: string | null
   soDon: number
   tongChiTieu: number
   donGanNhat: string | null

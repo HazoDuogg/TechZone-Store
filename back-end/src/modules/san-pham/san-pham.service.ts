@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { SanPham } from './entities/san-pham.entities';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
@@ -49,6 +49,46 @@ export class SanPhamService {
       trang,
       soLuong,
       tongTrang: Math.ceil(tong / soLuong),
+    }
+  }
+
+  async timNoiBat(soLuong: number) {
+    const dong = await this.dataSource.query<{ id: number; ten: string }[]>(
+      `SELECT sp.id, sp.ten
+       FROM san_pham sp
+       LEFT JOIN (
+         SELECT ct.id_san_pham, SUM(ct.so_luong) AS da_ban
+         FROM chi_tiet_don_hang ct
+         JOIN don_hang dh ON dh.id = ct.id_don_hang AND dh.trang_thai IN ('da_xac_nhan', 'dang_giao', 'hoan_tat')
+         GROUP BY ct.id_san_pham
+       ) b ON b.id_san_pham = sp.id
+       WHERE sp.trang_thai = 'dang_ban'
+       ORDER BY COALESCE(b.da_ban, 0) DESC, sp.id DESC
+       LIMIT ?`,
+      [soLuong],
+    )
+    return dong
+  }
+
+  async xoaSanPham(id: number) {
+    const sanPham = await this.sanhPhamRepo.findOneBy({ id })
+    if (!sanPham) {
+      throw new NotFoundException('Không tìm thấy sản phẩm')
+    }
+    if (sanPham.trangThai !== 'ngung_ban') {
+      throw new ConflictException('Chỉ xóa được sản phẩm đã ngừng bán, hãy chuyển sản phẩm sang "ngừng bán" trước')
+    }
+
+    try {
+      await this.dataSource.transaction(async (manager) => {
+        await manager.delete(AnhSanPham, { sanPham: { id } })
+        await manager.delete(SanPham, { id })
+      })
+    } catch (error) {
+      if ((error as { code?: string }).code === 'ER_ROW_IS_REFERENCED_2') {
+        throw new ConflictException('Sản phẩm đã có đơn hàng, phiếu kho hoặc số serial nên không xóa được, hãy để ở trạng thái ngừng bán')
+      }
+      throw error
     }
   }
 

@@ -33,6 +33,7 @@ export default function BangLichSuPhieuKho({ loai, ketQua, loi, onDoiTrang }: Pr
                   <th className={th}>Phiếu</th>
                   <th className={th}>Sản phẩm</th>
                   <th className={th}>SL</th>
+                  {loai === 'nhap' && <th className={th}>Serial đã thêm</th>}
                   <th className={th}>Ghi chú</th>
                 </tr>
               </thead>
@@ -55,6 +56,25 @@ export default function BangLichSuPhieuKho({ loai, ketQua, loi, onDoiTrang }: Pr
                       {loai === 'nhap' ? '+' : '−'}
                       {phieu.tongSoLuong}
                     </td>
+                    {loai === 'nhap' && (
+                      <td className={cx(td, 'max-w-56')}>
+                        {phieu.cacSerial.length === 0 ? (
+                          <span className="text-sm text-muted">Chưa ghi nhận (phiếu cũ)</span>
+                        ) : (
+                          <details>
+                            <summary className="cursor-pointer font-mono text-sm text-brand">
+                              {phieu.cacSerial[0]}
+                              {phieu.cacSerial.length > 1 && <span className="font-sans"> và {phieu.cacSerial.length - 1} serial khác</span>}
+                            </summary>
+                            <ul className="mt-1 max-h-40 overflow-y-auto font-mono text-sm">
+                              {phieu.cacSerial.map((soSerial) => (
+                                <li key={soSerial}>{soSerial}</li>
+                              ))}
+                            </ul>
+                          </details>
+                        )}
+                      </td>
+                    )}
                     <td className={cx(td, 'text-muted')}>{phieu.ghiChu}</td>
                   </tr>
                 ))}

@@ -19,7 +19,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const url: string = error.config?.url ?? ''
-    const yeuCauXacThuc = url.startsWith('/auth')
+    const yeuCauXacThuc = url.startsWith('/auth') && url !== '/auth/toi'
 
     if (error.response?.status === 401 && !yeuCauXacThuc) {
       useAuthStore.getState().logout()

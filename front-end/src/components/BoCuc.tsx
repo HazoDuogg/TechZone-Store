@@ -199,7 +199,7 @@ export function BoCucQuanLy({ title, items }: { title: string; items: MucMenu[] 
         <div className="hidden items-center justify-end gap-3 bg-white px-8 py-3 lg:flex">
           <span className="text-[15px] text-muted">{user?.hoTen ?? user?.email}</span>
           <span className="rounded bg-brand-soft px-2 py-0.5 text-sm font-semibold text-brand-dark">
-            {user?.vaiTro === 'nhan_vien' && user.viTri ? `${title} · ${NHAN_VI_TRI[user.viTri]}` : title}
+            {user?.vaiTro === 'nhan_vien' && user.viTri ? `${title} · ${[user.viTri, ...(user.quyenThem ?? [])].map((viTri) => NHAN_VI_TRI[viTri]).join(' + ')}` : title}
           </span>
         </div>
         <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">

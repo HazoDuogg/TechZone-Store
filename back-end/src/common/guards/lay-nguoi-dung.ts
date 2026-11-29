@@ -11,14 +11,15 @@ export async function layNguoiDungHienTai(dataSource: DataSource, idTaiKhoan: nu
         .select('tk.vai_tro', 'vaiTro')
         .addSelect('tk.trang_thai', 'trangThai')
         .addSelect('nv.vi_tri', 'viTri')
+        .addSelect('nv.quyen_them', 'quyenThem')
         .where('tk.id = :idTaiKhoan', { idTaiKhoan })
-        .getRawOne<{ vaiTro: VaiTro; trangThai: TrangThaiTaiKhoan; viTri: ViTri | null }>()
+        .getRawOne<{ vaiTro: VaiTro; trangThai: TrangThaiTaiKhoan; viTri: ViTri | null; quyenThem: string | null }>()
 
     if (!dong) {
         return null
     }
     return {
-        nguoiDung: { sub: idTaiKhoan, vaiTro: dong.vaiTro, viTri: dong.viTri ?? undefined },
+        nguoiDung: { sub: idTaiKhoan, vaiTro: dong.vaiTro, viTri: dong.viTri ?? undefined, quyenThem: dong.quyenThem ? (dong.quyenThem.split(',') as ViTri[]) : [] },
         biKhoa: dong.trangThai === TrangThaiTaiKhoan.KHOA,
     }
 }

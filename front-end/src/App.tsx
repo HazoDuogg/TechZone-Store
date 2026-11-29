@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { BoCucQuanLy, BoCucCuaHang, type MucMenu } from './components/BoCuc'
 import { useAuthStore, type NguoiDung } from './auth/auth'
 import { coQuyen } from './lib/quyen'
+import { useDongBoNguoiDung } from './hooks/useDongBoNguoiDung'
 import ThongBao from './components/ThongBao'
 import TrangChu from './page/nguoi-dung/TrangChu'
 import DanhSachSanPham from './page/nguoi-dung/DanhSachSanPham'
@@ -60,6 +61,7 @@ function CuonLenDau() {
 }
 
 export default function App() {
+  useDongBoNguoiDung()
   return (
     <>
       <CuonLenDau />

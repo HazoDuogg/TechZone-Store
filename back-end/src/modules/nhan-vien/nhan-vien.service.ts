@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { NhanVien } from './entities/nhan-vien.entities';
@@ -10,6 +10,7 @@ import { boGiaTriUndefined } from '../../common/utils/bo-gia-tri-undefined';
 import { TrangThaiNhanVien } from '../../common/enums/trang-thai-nhan-vien.enum';
 import { TrangThaiTaiKhoan } from '../../common/enums/trang-thai-tai-khoan.enum';
 import { DatLaiMatKhauDTO } from './dto/dat-lai-mat-khau.dto';
+import { CapNhatQuyenDTO } from './dto/cap-nhat-quyen.dto';
 import { VaiTro } from '../../common/enums/vai-tro.enum';
 import { ViTri } from '../../common/enums/vi-tri.enum';
 import { TrangThaiDonHang } from '../../common/enums/trang-thai-don-hang.enum';
@@ -82,11 +83,14 @@ export class NhanVienService {
         if (nhanVien.trangThai === TrangThaiNhanVien.NGHI_VIEC && trangThai !== TrangThaiNhanVien.HOAT_DONG && Object.keys(boGiaTriUndefined({ ...thongTin, email })).length > 0) {
           throw new ConflictException('Nhân viên đã nghỉ việc, hãy cho làm việc lại trước khi sửa thông tin')
         }
-        if (doiViTri || choNghiViec) {
-          await this.kiemTraKhongConViecDangLam(manager, nhanVien)
+        if (choNghiViec) {
+          await this.kiemTraKhongConViecDangLam(manager, nhanVien, [nhanVien.viTri, ...(nhanVien.quyenThem ?? [])])
+        } else if (doiViTri) {
+          await this.kiemTraKhongConViecDangLam(manager, nhanVien, [nhanVien.viTri])
         }
 
         Object.assign(nhanVien, thongTin)
+        nhanVien.quyenThem = (nhanVien.quyenThem ?? []).filter((viTri) => viTri !== nhanVien.viTri)
 
         if (email) {
           nhanVien.taiKhoan.email = email
@@ -109,6 +113,33 @@ export class NhanVienService {
     }
   }
 
+  async capNhatQuyen(id: number, dto: CapNhatQuyenDTO) {
+    return this.dataSource.transaction(async (manager) => {
+      const nhanVien = await manager.findOne(NhanVien, { where: { id }, relations: { taiKhoan: true } })
+      if (!nhanVien) {
+        throw new NotFoundException('Không tìm thấy nhân viên này')
+      }
+      if (nhanVien.trangThai === TrangThaiNhanVien.NGHI_VIEC) {
+        throw new ConflictException('Nhân viên đã nghỉ việc, hãy cho làm việc lại trước khi cấp quyền')
+      }
+      if (dto.quyenThem.includes(nhanVien.viTri)) {
+        throw new BadRequestException('Không cần cấp quyền của chính vị trí hiện tại của nhân viên')
+      }
+
+      const hienCo = nhanVien.quyenThem ?? []
+      const biGo = hienCo.filter((viTri) => !dto.quyenThem.includes(viTri))
+      const duocThem = dto.quyenThem.filter((viTri) => !hienCo.includes(viTri))
+      if (biGo.length === 0 && duocThem.length === 0) {
+        throw new ConflictException('Quyền của nhân viên này không có thay đổi nào')
+      }
+      await this.kiemTraKhongConViecDangLam(manager, nhanVien, biGo)
+
+      nhanVien.quyenThem = dto.quyenThem
+      await manager.save(nhanVien)
+      return this.chuyenKetQua(nhanVien)
+    })
+  }
+
   async datLaiMatKhau(id: number, dto: DatLaiMatKhauDTO) {
     const nhanVien = await this.nhanVienRepo.findOne({ where: { id }, relations: { taiKhoan: true } })
 
@@ -123,14 +154,14 @@ export class NhanVienService {
     await this.dataSource.manager.update(TaiKhoan, nhanVien.taiKhoan.id, { password: matKhauHash })
   }
 
-  private async kiemTraKhongConViecDangLam(manager: EntityManager, nhanVien: NhanVien) {
-    if (nhanVien.viTri === ViTri.BAN_HANG) {
+  private async kiemTraKhongConViecDangLam(manager: EntityManager, nhanVien: NhanVien, cacViTri: ViTri[]) {
+    if (cacViTri.includes(ViTri.BAN_HANG)) {
       const soDon = await manager.count(DonHang, { where: { nhanVien: { id: nhanVien.id }, trangThai: In([TrangThaiDonHang.DA_XAC_NHAN, TrangThaiDonHang.DANG_GIAO]) } })
       if (soDon > 0) {
         throw new ConflictException(`Nhân viên còn ${soDon} đơn hàng đang xử lý (đã xác nhận hoặc đang giao), hãy hoàn tất trước`)
       }
     }
-    if (nhanVien.viTri === ViTri.KY_THUAT) {
+    if (cacViTri.includes(ViTri.KY_THUAT)) {
       const soPhieu = await manager.count(BaoHanh, { where: { nhanVien: { id: nhanVien.id }, trangThai: In([TrangThaiBaoHanh.TIEP_NHAN, TrangThaiBaoHanh.DANG_XU_LY]) } })
       if (soPhieu > 0) {
         throw new ConflictException(`Nhân viên còn ${soPhieu} phiếu bảo hành chưa xử lý xong, hãy hoàn tất trước`)
@@ -144,6 +175,7 @@ export class NhanVienService {
       hoTen: nhanVien.hoTen,
       soDienThoai: nhanVien.soDienThoai,
       viTri: nhanVien.viTri,
+      quyenThem: nhanVien.quyenThem ?? [],
       trangThai: nhanVien.trangThai,
       ngayTao: nhanVien.ngayTao,
       email: nhanVien.taiKhoan.email

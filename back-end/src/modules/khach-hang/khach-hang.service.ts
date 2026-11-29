@@ -127,7 +127,7 @@ export class KhachHangService {
       thamSo,
     )
     const dong = await this.dataSource.query<Record<string, unknown>[]>(
-      `SELECT kh.id, kh.ho_ten AS hoTen, tk.email, kh.so_dien_thoai AS soDienThoai, kh.ngay_tao AS ngayTao, tk.trang_thai AS trangThaiTaiKhoan,
+      `SELECT kh.id, kh.ho_ten AS hoTen, tk.email, kh.so_dien_thoai AS soDienThoai, kh.ngay_tao AS ngayTao, tk.trang_thai AS trangThaiTaiKhoan, kh.ghi_chu AS ghiChu,
               COUNT(t.id) AS soDon,
               COALESCE(SUM(CASE WHEN t.trang_thai = 'hoan_tat' THEN t.tong ELSE 0 END), 0) AS tongChiTieu,
               MAX(t.ngay_dat) AS donGanNhat

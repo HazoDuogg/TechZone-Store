@@ -24,6 +24,9 @@ export class NhanVien {
     @Column({ name: 'trang_thai', type: 'enum', enum: TrangThaiNhanVien, default: TrangThaiNhanVien.HOAT_DONG })
     trangThai: TrangThaiNhanVien
 
+    @Column({ name: 'quyen_them', type: 'set', enum: ViTri, default: '' })
+    quyenThem: ViTri[]
+
     @CreateDateColumn({ name: 'ngay_tao' })
     ngayTao: Date
 }

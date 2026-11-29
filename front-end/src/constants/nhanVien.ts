@@ -11,3 +11,9 @@ export const QUYEN_MAC_DINH: Record<ViTri, string[]> = {
   ky_thuat: ['Bảo hành', 'Tồn kho'],
   kho: ['Tồn kho', 'Nhập xuất kho'],
 }
+
+export const CHUC_NANG_RIENG: Record<ViTri, string[]> = {
+  ban_hang: ['Đơn hàng', 'Khách hàng'],
+  ky_thuat: ['Bảo hành'],
+  kho: ['Nhập xuất kho'],
+}

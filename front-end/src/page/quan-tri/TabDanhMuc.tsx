@@ -81,7 +81,13 @@ export default function TabDanhMuc() {
                 <Nut size="sm" variant="soft" onClick={() => moForm(danhMuc)}>
                   Sửa
                 </Nut>
-                <Nut size="sm" variant="danger" onClick={() => xoa(danhMuc)}>
+                <Nut
+                  size="sm"
+                  variant="danger"
+                  disabled={danhMuc.soSanPham > 0}
+                  title={danhMuc.soSanPham > 0 ? 'Danh mục còn sản phẩm, hãy xóa hết sản phẩm trước' : undefined}
+                  onClick={() => xoa(danhMuc)}
+                >
                   Xóa
                 </Nut>
               </span>

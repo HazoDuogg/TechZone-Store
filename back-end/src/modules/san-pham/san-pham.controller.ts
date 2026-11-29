@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Query, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Query, ParseIntPipe, Delete, HttpCode } from '@nestjs/common';
 import { SanPhamService } from './san-pham.service';
 import { LocSanPhamDTO } from './dto/loc-san-pham.dto';
 import { ChiAdmin } from '../../common/decorators/admin-decorator';
@@ -21,6 +21,11 @@ export class SanPhamController {
   @Get('thuong-hieu')
   layTheoThuongHieu(@Query('danhMuc', new ParseIntPipe({ optional: true })) danhMuc?: number) {
     return this.sanPhamService.layTheoThuongHieu(danhMuc)
+  }
+
+  @Get('noi-bat')
+  timNoiBat(@Query('soLuong', new ParseIntPipe({ optional: true })) soLuong?: number) {
+    return this.sanPhamService.timNoiBat(Math.min(Math.max(soLuong ?? 6, 1), 10))
   }
 
   @Get('theo-ids')
@@ -63,6 +68,13 @@ export class SanPhamController {
   @ChiAdmin()
   taoSanPham(@Body() dto: TaoSanPhamDTO) {
     return this.sanPhamService.taoSanPham(dto)
+  }
+
+  @Delete(':id')
+  @ChiAdmin()
+  @HttpCode(204)
+  xoaSanPham(@Param('id', ParseIntPipe) id: number) {
+    return this.sanPhamService.xoaSanPham(id)
   }
 
   @Patch(':id')

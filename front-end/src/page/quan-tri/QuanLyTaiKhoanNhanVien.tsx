@@ -9,6 +9,7 @@ import { useGuiForm } from '../../hooks/useGuiForm'
 import { useThongBao } from '../../store/thongBao'
 import { CAC_CHUC_NANG, CAC_VI_TRI, NHAN_VI_TRI, QUYEN_MAC_DINH } from '../../constants'
 import type { NhanVien } from '../../types'
+import HopThoaiPhanQuyen from './HopThoaiPhanQuyen'
 
 const CAC_TAB = ['Nhân viên', 'Phân quyền'] as const
 
@@ -16,6 +17,7 @@ function TabNhanVien() {
   const { duLieu: dsNhanVien = [], dangTai, loi: loiTai, taiLai } = useTaiDuLieu<NhanVien[]>('/nhan-vien')
   const [dangSua, setDangSua] = useState<NhanVien | 'moi' | null>(null)
   const [dangDatLai, setDangDatLai] = useState<NhanVien | null>(null)
+  const [dangPhanQuyen, setDangPhanQuyen] = useState<NhanVien | null>(null)
   const { dangGui, loi: loiForm, xoaLoi, gui } = useGuiForm()
   const hienThongBao = useThongBao((s) => s.hien)
   const nhanVienDangSua = dangSua && dangSua !== 'moi' ? dangSua : undefined
@@ -104,11 +106,17 @@ function TabNhanVien() {
                     <div className="text-sm text-muted">{nv.email}</div>
                     <div className="text-sm text-muted">{nv.soDienThoai}</div>
                   </td>
-                  <td className={td}>{NHAN_VI_TRI[nv.viTri]}</td>
+                  <td className={td}>
+                    {NHAN_VI_TRI[nv.viTri]}
+                    {nv.quyenThem.length > 0 && <div className="text-sm text-muted">Làm thêm: {nv.quyenThem.map((viTri) => NHAN_VI_TRI[viTri]).join(', ')}</div>}
+                  </td>
                   <td className={td}>{nv.trangThai === 'hoat_dong' ? <Nhan tone="green">Hoạt động</Nhan> : <Nhan tone="red">Đã nghỉ việc</Nhan>}</td>
                   <td className={cx(td, 'whitespace-nowrap')}>
                     <Nut size="sm" variant="soft" onClick={() => moSua(nv)}>
                       Sửa
+                    </Nut>{' '}
+                    <Nut size="sm" variant="soft" disabled={nv.trangThai !== 'hoat_dong'} onClick={() => setDangPhanQuyen(nv)}>
+                      Phân quyền
                     </Nut>{' '}
                     <Nut size="sm" variant="soft" onClick={() => moDatLai(nv)}>
                       Đặt lại mật khẩu
@@ -149,6 +157,17 @@ function TabNhanVien() {
         </HopThoai>
       )}
 
+      {dangPhanQuyen && (
+        <HopThoaiPhanQuyen
+          nhanVien={dangPhanQuyen}
+          onDong={() => setDangPhanQuyen(null)}
+          onXong={() => {
+            setDangPhanQuyen(null)
+            taiLai()
+          }}
+        />
+      )}
+
       {dangDatLai && (
         <HopThoai title={`Đặt lại mật khẩu cho ${dangDatLai.hoTen}`} onClose={() => setDangDatLai(null)}>
           <form onSubmit={(e) => datLaiMatKhau(e, dangDatLai)} className="space-y-4">
@@ -178,7 +197,10 @@ function TabNhanVien() {
 function TabPhanQuyen() {
   return (
     <>
-      <p className="mb-4 text-sm text-muted">Quyền truy cập được cố định theo vị trí làm việc. Muốn nhân viên làm việc khác thì đổi vị trí của họ ở tab Nhân viên.</p>
+      <p className="mb-4 text-sm text-muted">
+        Bảng này là quyền mặc định theo vị trí. Muốn một nhân viên làm thêm việc của vị trí khác (ví dụ thay nhân viên kho nghỉ), bấm Phân quyền ở dòng của họ trong tab Nhân viên.
+        Muốn đổi hẳn công việc thì đổi vị trí.
+      </p>
       <div className={cx(tableWrap, 'bg-white')}>
         <table className="w-full">
           <thead>
