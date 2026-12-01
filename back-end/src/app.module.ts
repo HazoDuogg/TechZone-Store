@@ -15,6 +15,7 @@ import { MailModule } from './modules/mail/mail.module';
 import { TaiAnhModule } from './modules/tai-anh/tai-anh.module';
 import { BaoCaoModule } from './modules/bao-cao/bao-cao.module';
 import { BuildPcModule } from './modules/build-pc/build-pc.module';
+import { TroLyModule } from './modules/tro-ly/tro-ly.module';
 
 @Module({
   imports: [
@@ -45,7 +46,8 @@ import { BuildPcModule } from './modules/build-pc/build-pc.module';
     MailModule,
     TaiAnhModule,
     BaoCaoModule,
-    BuildPcModule
+    BuildPcModule,
+    TroLyModule
   ],
 })
 

@@ -13,4 +13,7 @@ export class DanhMuc {
 
     @Column({ name: 'anh_dai_dien', type: 'varchar', length: 255, nullable: true })
     anhDaiDien: string | null
+
+    @Column({ name: 'da_xoa', type: 'boolean', default: false })
+    daXoa: boolean
 }

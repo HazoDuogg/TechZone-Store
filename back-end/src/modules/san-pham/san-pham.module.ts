@@ -10,5 +10,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
   imports: [TypeOrmModule.forFeature([SanPham, ChiTietSanPham, AnhSanPham])],
   controllers: [SanPhamController],
   providers: [SanPhamService],
+  exports: [SanPhamService],
 })
 export class SanPhamModule { }

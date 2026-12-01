@@ -51,9 +51,12 @@ export default function TabSanPham() {
   }
 
   async function xoa(sanPham: SanPhamQuanTri) {
-    if (!window.confirm(`Xóa vĩnh viễn ${sanPham.ten}? Không khôi phục được.`)) return
+    if (!window.confirm(`Xóa ${sanPham.ten}? Sản phẩm sẽ biến mất khỏi mọi danh sách. Nếu đã có đơn hàng thì lịch sử đơn và doanh thu vẫn được giữ.`)) return
     try {
-      await api.delete(`/san-pham/${sanPham.id}`)
+      const res = await api.delete<{ kieuXoa: 'xoa_han' | 'giu_lich_su' }>(`/san-pham/${sanPham.id}`)
+      if (res.data.kieuXoa === 'giu_lich_su') {
+        hienThongBao('Đã xóa sản phẩm', 'Sản phẩm đã ẩn khỏi mọi danh sách. Lịch sử đơn hàng và doanh thu vẫn được giữ nguyên.')
+      }
       if (dsSanPham.length === 1 && trang > 1) setTrang(trang - 1)
       taiLai()
     } catch (err) {
@@ -169,8 +172,14 @@ export default function TabSanPham() {
                       <Nut
                         size="sm"
                         variant="danger"
-                        disabled={sp.trangThai !== 'ngung_ban'}
-                        title={sp.trangThai !== 'ngung_ban' ? 'Chỉ xóa được sản phẩm đã ngừng bán' : undefined}
+                        disabled={sp.trangThai !== 'ngung_ban' || sp.tonKho > 0}
+                        title={
+                          sp.trangThai !== 'ngung_ban'
+                            ? 'Chỉ xóa được sản phẩm đã ngừng bán'
+                            : sp.tonKho > 0
+                              ? `Còn ${sp.tonKho} chiếc trong kho, hãy xuất kho hết trước khi xóa`
+                              : undefined
+                        }
                         onClick={() => xoa(sp)}
                       >
                         Xóa

@@ -33,8 +33,8 @@ export class SanPham {
     @Column({ name: 'so_thang_bao_hanh', type: 'tinyint', unsigned: true, default: 12 })
     soThangBaoHanh: number
 
-    @Column({ name: 'trang_thai', type: 'enum', enum: ["cho_bo_sung", "dang_ban", "ngung_ban"], default: "cho_bo_sung" })
-    trangThai: "cho_bo_sung" | "dang_ban" | "ngung_ban"
+    @Column({ name: 'trang_thai', type: 'enum', enum: ["cho_bo_sung", "dang_ban", "ngung_ban", "da_xoa"], default: "cho_bo_sung" })
+    trangThai: "cho_bo_sung" | "dang_ban" | "ngung_ban" | "da_xoa"
 
     @OneToMany(() => ChiTietSanPham, (ct) => ct.sanPham)
     chiTietSanPham: Relation<ChiTietSanPham[]>

@@ -13,6 +13,7 @@ import { LocPhieuKhoDTO } from './dto/loc-phieu-kho.dto';
 import { XuatKhoDTO } from './dto/xuat-kho.dto';
 import { LyDoXuatKho } from '../../common/enums/ly-do-xuat-kho.enum';
 import { LocSerialDTO } from './dto/loc-serial.dto';
+import { DanhMuc } from '../danh-muc/entities/danh-muc.entities';
 
 const NHAN_LY_DO: Record<LyDoXuatKho, string> = {
   [LyDoXuatKho.TRA_NHA_CUNG_CAP]: 'Trả nhà cung cấp',
@@ -112,8 +113,8 @@ export class PhieuKhoService {
   }
 
   async timSanPham(tuKhoa?: string) {
-    const query = this.dataSource.getRepository(SanPham).createQueryBuilder('sp').innerJoin('sp.danhMuc', 'dm')
-    if (tuKhoa) query.where('(sp.ten LIKE :q OR sp.thuong_hieu LIKE :q)', { q: `%${tuKhoa}%` })
+    const query = this.dataSource.getRepository(SanPham).createQueryBuilder('sp').innerJoin('sp.danhMuc', 'dm').where("sp.trang_thai <> 'da_xoa'")
+    if (tuKhoa) query.andWhere('(sp.ten LIKE :q OR sp.thuong_hieu LIKE :q)', { q: `%${tuKhoa}%` })
 
     const dsSanPham = await query
       .select('sp.id', 'id')
@@ -150,10 +151,13 @@ export class PhieuKhoService {
         const cacDongTheoThuTu = [...dto.cacDong].sort((a, b) => (a.idSanPham ?? 0) - (b.idSanPham ?? 0))
 
         for (const dong of cacDongTheoThuTu) {
+          if (dong.sanPhamMoi && !(await manager.exists(DanhMuc, { where: { id: dong.sanPhamMoi.idDanhMuc, daXoa: false } }))) {
+            throw new BadRequestException('Danh mục không tồn tại')
+          }
           const sanPham = dong.sanPhamMoi
             ? await manager.save(SanPham, { danhMuc: { id: dong.sanPhamMoi.idDanhMuc }, ten: dong.sanPhamMoi.ten, thuongHieu: dong.sanPhamMoi.thuongHieu ?? null, gia: 0, trangThai: 'cho_bo_sung' })
             : await manager.findOne(SanPham, { where: { id: dong.idSanPham }, lock: { mode: 'pessimistic_write' } })
-          if (!sanPham) {
+          if (!sanPham || sanPham.trangThai === 'da_xoa') {
             throw new NotFoundException('Không tìm thấy sản phẩm có mã ' + dong.idSanPham)
           }
 

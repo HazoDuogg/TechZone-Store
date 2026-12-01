@@ -53,6 +53,7 @@ CREATE TABLE danh_muc (
   ten           VARCHAR(100) NOT NULL,
   mo_ta         VARCHAR(255) NULL,
   anh_dai_dien  VARCHAR(255) NULL,
+  da_xoa        TINYINT(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (id),
   UNIQUE KEY uq_danh_muc_ten (ten)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -67,7 +68,7 @@ CREATE TABLE san_pham (
   mo_ta             TEXT NULL,
   thong_so          JSON NULL,
   so_thang_bao_hanh TINYINT UNSIGNED NOT NULL DEFAULT 12,
-  trang_thai        ENUM('cho_bo_sung','dang_ban','ngung_ban') NOT NULL DEFAULT 'cho_bo_sung',
+  trang_thai        ENUM('cho_bo_sung','dang_ban','ngung_ban','da_xoa') NOT NULL DEFAULT 'cho_bo_sung',
   PRIMARY KEY (id),
   FOREIGN KEY (id_danh_muc) REFERENCES danh_muc(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

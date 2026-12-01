@@ -82,7 +82,7 @@ export class KiemKeService {
 
     return this.dataSource.transaction(async (manager) => {
       const dsSanPham = await manager.find(SanPham, { where: { id: In(ids) } })
-      const thieu = ids.find((id) => !dsSanPham.some((sp) => sp.id === id))
+      const thieu = ids.find((id) => !dsSanPham.some((sp) => sp.id === id && sp.trangThai !== 'da_xoa'))
       if (thieu) {
         throw new NotFoundException('Không tìm thấy sản phẩm có mã ' + thieu)
       }

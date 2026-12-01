@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Query, ParseIntPipe, Delete, HttpCode } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Query, ParseIntPipe, Delete } from '@nestjs/common';
 import { SanPhamService } from './san-pham.service';
 import { LocSanPhamDTO } from './dto/loc-san-pham.dto';
 import { ChiAdmin } from '../../common/decorators/admin-decorator';
@@ -72,7 +72,6 @@ export class SanPhamController {
 
   @Delete(':id')
   @ChiAdmin()
-  @HttpCode(204)
   xoaSanPham(@Param('id', ParseIntPipe) id: number) {
     return this.sanPhamService.xoaSanPham(id)
   }

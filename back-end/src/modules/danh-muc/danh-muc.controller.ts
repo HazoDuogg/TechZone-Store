@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
 import { DanhMucService } from './danh-muc.service';
 import { ChiAdmin } from '../../common/decorators/admin-decorator';
 import { TaoDanhMucDTO } from './dto/tao-danh-muc.dto';
@@ -27,7 +27,6 @@ export class DanhMucController {
 
     @Delete(':id')
     @ChiAdmin()
-    @HttpCode(HttpStatus.NO_CONTENT)
     xoaDanhMuc(@Param('id', ParseIntPipe) id: number) {
         return this.danhMucService.xoaDanhMuc(id)
     }

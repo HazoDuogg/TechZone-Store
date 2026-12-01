@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { CAC_VI_TRI, type ViTri } from '../constants'
 import { useGioHang } from '../store/gioHang'
+import { useTroLy } from '../store/troLy'
 
 export type NguoiDung = {
   id: number
@@ -65,6 +66,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     localStorage.removeItem('accessToken')
     localStorage.removeItem('user')
     useGioHang.getState().lamTrong()
+    useTroLy.getState().lamMoi()
     set({ accessToken: null, user: null })
   },
 }))

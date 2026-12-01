@@ -197,10 +197,6 @@ function TabNhanVien() {
 function TabPhanQuyen() {
   return (
     <>
-      <p className="mb-4 text-sm text-muted">
-        Bảng này là quyền mặc định theo vị trí. Muốn một nhân viên làm thêm việc của vị trí khác (ví dụ thay nhân viên kho nghỉ), bấm Phân quyền ở dòng của họ trong tab Nhân viên.
-        Muốn đổi hẳn công việc thì đổi vị trí.
-      </p>
       <div className={cx(tableWrap, 'bg-white')}>
         <table className="w-full">
           <thead>

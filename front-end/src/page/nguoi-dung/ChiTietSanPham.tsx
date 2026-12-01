@@ -36,9 +36,10 @@ function NoiDungChiTiet({ id }: { id?: string }) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
         <TrangTrong>
-          Không tìm thấy sản phẩm này.{' '}
-          <Link to="/san-pham" className="font-semibold text-brand">
-            Quay lại danh sách
+          <p className="font-semibold text-ink">{loi}</p>
+          {loi.includes('ngừng kinh doanh') && <p className="mt-1">Sản phẩm không còn được bán. Các đơn hàng cũ của bạn vẫn được giữ nguyên.</p>}
+          <Link to="/san-pham" className="mt-3 inline-block font-semibold text-brand">
+            Xem các sản phẩm khác
           </Link>
         </TrangTrong>
       </div>

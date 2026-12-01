@@ -16,12 +16,13 @@ export class DanhMucService {
 
     async timTatCaDanhMuc() {
         const query = await this.danhMucRepo.createQueryBuilder('dm')
-            .leftJoin(SanPham, 'sp', 'sp.id_danh_muc = dm.id')
+            .leftJoin(SanPham, 'sp', "sp.id_danh_muc = dm.id AND sp.trang_thai <> 'da_xoa'")
             .select('dm.id', 'id')
             .addSelect('dm.ten', 'ten')
             .addSelect('dm.mo_ta', 'moTa')
             .addSelect('dm.anh_dai_dien', 'anhDaiDien')
             .addSelect('COUNT(sp.id)', 'soSanPham')
+            .where('dm.da_xoa = 0')
             .groupBy('dm.id')
             .orderBy('dm.id', 'ASC')
             .getRawMany<{ id: number; ten: string; moTa: string | null; anhDaiDien: string | null; soSanPham: string }>()
@@ -52,17 +53,29 @@ export class DanhMucService {
 
     async xoaDanhMuc(id: number) {
         const danhMuc = await this.timDanhMucTheoId(id)
-        try {
-            await this.danhMucRepo.remove(danhMuc)
-        } catch (error) {
-            if ((error as { code?: string }).code === 'ER_ROW_IS_REFERENCED_2')
-                throw new ConflictException('Danh mục đang có sản phẩm, không thể xóa')
-            throw error
+        const soSanPham = await this.danhMucRepo.manager.createQueryBuilder(SanPham, 'sp')
+            .where('sp.id_danh_muc = :id', { id })
+            .andWhere("sp.trang_thai <> 'da_xoa'")
+            .getCount()
+        if (soSanPham > 0) {
+            throw new ConflictException(`Danh mục còn ${soSanPham} sản phẩm, hãy xóa hết sản phẩm trước`)
         }
+
+        try {
+            await this.danhMucRepo.delete(id)
+            return { kieuXoa: 'xoa_han' as const }
+        } catch (error) {
+            if ((error as { code?: string }).code !== 'ER_ROW_IS_REFERENCED_2') {
+                throw error
+            }
+        }
+
+        await this.danhMucRepo.update(id, { daXoa: true, ten: `${danhMuc.ten.slice(0, 80)} [đã xóa #${id}]` })
+        return { kieuXoa: 'giu_lich_su' as const }
     }
 
     private async timDanhMucTheoId(id: number) {
-        const danhMuc = await this.danhMucRepo.findOneBy({ id })
+        const danhMuc = await this.danhMucRepo.findOneBy({ id, daXoa: false })
 
         if (!danhMuc) {
             throw new NotFoundException('Không tìm thấy danh mục')
