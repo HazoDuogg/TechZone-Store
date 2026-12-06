@@ -6,6 +6,7 @@ export default function KetQuaPhieuKho({ phieu, loai, onDong }: { phieu: KetQuaP
       <div className="flex items-start justify-between gap-3">
         <p className="font-bold">
           Đã lập phiếu {loai} {phieu.ma}
+          {phieu.nhaSanXuat && <span className="font-normal"> · {phieu.nhaSanXuat}</span>}
         </p>
         <button type="button" onClick={onDong} aria-label="Đóng thông báo" className="text-xl leading-none text-muted">
           ×

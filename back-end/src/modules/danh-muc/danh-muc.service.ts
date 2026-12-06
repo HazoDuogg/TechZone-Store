@@ -52,26 +52,32 @@ export class DanhMucService {
     }
 
     async xoaDanhMuc(id: number) {
-        const danhMuc = await this.timDanhMucTheoId(id)
-        const soSanPham = await this.danhMucRepo.manager.createQueryBuilder(SanPham, 'sp')
-            .where('sp.id_danh_muc = :id', { id })
-            .andWhere("sp.trang_thai <> 'da_xoa'")
-            .getCount()
-        if (soSanPham > 0) {
-            throw new ConflictException(`Danh mục còn ${soSanPham} sản phẩm, hãy xóa hết sản phẩm trước`)
-        }
-
-        try {
-            await this.danhMucRepo.delete(id)
-            return { kieuXoa: 'xoa_han' as const }
-        } catch (error) {
-            if ((error as { code?: string }).code !== 'ER_ROW_IS_REFERENCED_2') {
-                throw error
+        return this.danhMucRepo.manager.transaction(async (manager) => {
+            const danhMuc = await manager.findOne(DanhMuc, { where: { id, daXoa: false }, lock: { mode: 'pessimistic_write' } })
+            if (!danhMuc) {
+                throw new NotFoundException('Không tìm thấy danh mục')
             }
-        }
 
-        await this.danhMucRepo.update(id, { daXoa: true, ten: `${danhMuc.ten.slice(0, 80)} [đã xóa #${id}]` })
-        return { kieuXoa: 'giu_lich_su' as const }
+            const soSanPham = await manager.createQueryBuilder(SanPham, 'sp')
+                .where('sp.id_danh_muc = :id', { id })
+                .andWhere("sp.trang_thai <> 'da_xoa'")
+                .getCount()
+            if (soSanPham > 0) {
+                throw new ConflictException(`Danh mục còn ${soSanPham} sản phẩm, hãy xóa hết sản phẩm trước`)
+            }
+
+            try {
+                await manager.delete(DanhMuc, id)
+                return { kieuXoa: 'xoa_han' as const }
+            } catch (error) {
+                if ((error as { code?: string }).code !== 'ER_ROW_IS_REFERENCED_2') {
+                    throw error
+                }
+            }
+
+            await manager.update(DanhMuc, id, { daXoa: true, ten: `${danhMuc.ten.slice(0, 80)} [đã xóa #${id}]` })
+            return { kieuXoa: 'giu_lich_su' as const }
+        })
     }
 
     private async timDanhMucTheoId(id: number) {

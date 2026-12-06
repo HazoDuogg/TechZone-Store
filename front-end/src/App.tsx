@@ -5,6 +5,7 @@ import { useAuthStore, type NguoiDung } from './auth/auth'
 import { coQuyen } from './lib/quyen'
 import { useDongBoNguoiDung } from './hooks/useDongBoNguoiDung'
 import ThongBao from './components/ThongBao'
+import HopThoaiXacNhan from './components/HopThoaiXacNhan'
 import TrangChu from './page/nguoi-dung/TrangChu'
 import DanhSachSanPham from './page/nguoi-dung/DanhSachSanPham'
 import ChiTietSanPham from './page/nguoi-dung/ChiTietSanPham'
@@ -66,6 +67,7 @@ export default function App() {
     <>
       <CuonLenDau />
       <ThongBao />
+      <HopThoaiXacNhan />
       <Routes>
         <Route element={<BoCucCuaHang />}>
           <Route path="/" element={<TrangChu />} />

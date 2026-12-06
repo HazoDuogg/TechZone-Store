@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { HopThoai, Nhan, Nut, TrangTrong, TruongNhap } from '../../components/GiaoDienCoBan'
+import ChonDiaChi from '../../components/ChonDiaChi'
 import api from '../../lib/api'
 import { useAuthStore } from '../../auth/auth'
 import { useGuiForm } from '../../hooks/useGuiForm'
@@ -20,7 +21,9 @@ function HopThoaiDiaChi({ diaChi, onDong, onXong }: { diaChi: DiaChiGiaoHang | n
     const duLieu = {
       tenNguoiNhan: String(form.get('tenNguoiNhan')),
       soDienThoai: String(form.get('soDienThoai')).trim(),
-      diaChi: String(form.get('diaChi')),
+      tinhThanh: String(form.get('tinhThanh')),
+      phuongXa: String(form.get('phuongXa')),
+      diaChiChiTiet: String(form.get('diaChiChiTiet')),
       macDinh: form.get('macDinh') === 'on',
     }
     gui(() => (diaChi ? api.patch(`/khach-hang/toi/dia-chi/${diaChi.id}`, duLieu) : api.post('/khach-hang/toi/dia-chi', duLieu)), onXong)
@@ -31,8 +34,8 @@ function HopThoaiDiaChi({ diaChi, onDong, onXong }: { diaChi: DiaChiGiaoHang | n
       <form onSubmit={luu} className="space-y-4">
         {loi && <p className="text-sm font-semibold text-danger">{loi}</p>}
         <TruongNhap name="tenNguoiNhan" label="Tên người nhận" defaultValue={diaChi?.tenNguoiNhan ?? user?.hoTen ?? ''} required autoFocus />
-        <TruongNhap name="soDienThoai" label="Số điện thoại" defaultValue={diaChi?.soDienThoai ?? user?.soDienThoai ?? ''} required inputMode="tel" />
-        <TruongNhap name="diaChi" label="Địa chỉ" defaultValue={diaChi?.diaChi ?? ''} required placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành" />
+        <TruongNhap name="soDienThoai" label="Số điện thoại" defaultValue={diaChi?.soDienThoai ?? user?.soDienThoai ?? ''} required inputMode="tel" placeholder="0912345678" />
+        <ChonDiaChi diaChiBanDau={diaChi?.diaChi} />
         {!diaChi?.macDinh && (
           <label className="flex items-center gap-2 text-[15px]">
             <input type="checkbox" name="macDinh" className="size-4 accent-brand" />

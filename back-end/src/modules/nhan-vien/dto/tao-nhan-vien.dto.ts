@@ -1,5 +1,6 @@
 import { Transform } from "class-transformer";
-import { IsEmail, IsEnum, IsNotEmpty, IsString, Length, Matches } from "class-validator";
+import { IsEmail, IsEnum, IsNotEmpty, IsString, Length } from "class-validator";
+import { LaSoDienThoai } from "../../../common/validators/la-so-dien-thoai";
 import { ViTri } from "../../../common/enums/vi-tri.enum";
 
 export class TaoNhanVienDTO {
@@ -16,7 +17,7 @@ export class TaoNhanVienDTO {
     @IsNotEmpty({ message: 'Họ tên không được để trống' })
     hoTen: string
 
-    @Matches(/^[0-9]{9,11}$/, { message: 'Số điện thoại không hợp lệ' })
+    @LaSoDienThoai()
     soDienThoai: string
 
     @IsEnum(ViTri)

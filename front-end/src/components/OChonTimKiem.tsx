@@ -14,10 +14,26 @@ type Props = {
   emptyText?: string
   hint?: string
   className?: string
+  name?: string
+  required?: boolean
+  disabled?: boolean
   onTim?: (tuKhoa: string) => void
 }
 
-export default function OChonTimKiem({ label, options, value, onChange, placeholder = 'Gõ để tìm', emptyText = 'Không có lựa chọn phù hợp', hint, className, onTim }: Props) {
+export default function OChonTimKiem({
+  label,
+  options,
+  value,
+  onChange,
+  placeholder = 'Gõ để tìm',
+  emptyText = 'Không có lựa chọn phù hợp',
+  hint,
+  className,
+  name,
+  required,
+  disabled,
+  onTim,
+}: Props) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const datTuKhoa = (tuKhoa: string) => {
@@ -67,6 +83,8 @@ export default function OChonTimKiem({ label, options, value, onChange, placehol
           aria-autocomplete="list"
           aria-activedescendant={open && ds[active] ? `${id}-${active}` : undefined}
           autoComplete="off"
+          required={required}
+          disabled={disabled}
           placeholder={placeholder}
           value={open ? query : (chon?.label ?? '')}
           onFocus={() => {
@@ -88,12 +106,13 @@ export default function OChonTimKiem({ label, options, value, onChange, placehol
             setActive(0)
           }}
           onKeyDown={onKeyDown}
-          className="h-11 w-full rounded-md border border-surface-2 bg-white px-3 pr-9 text-[15px] text-ink placeholder:text-muted/70 focus:outline-2 focus:outline-brand"
+          className="h-11 w-full rounded-md border border-surface-2 bg-white px-3 pr-9 text-[15px] text-ink placeholder:text-muted/70 focus:outline-2 focus:outline-brand disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted"
         />
         <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-muted">
           ▾
         </span>
       </div>
+      {name && <input type="hidden" name={name} value={value ?? ''} />}
       {open && (
         <ul id={`${id}-list`} role="listbox" className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-surface-2 bg-white p-1 shadow-lg">
           {ds.length === 0 && <li className="px-3 py-2 text-sm text-muted">{emptyText}</li>}

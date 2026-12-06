@@ -8,5 +8,5 @@ const chuanHoa = (giaTri: unknown): unknown => (Array.isArray(giaTri) ? giaTri.m
 
 export const LaSoSerial = (moiPhanTu = false) => applyDecorators(
     Transform(({ value }) => chuanHoa(value)),
-    Matches(MAU_SO_SERIAL, { each: moiPhanTu, message: 'Số serial phải có dạng SN-MÃ-SỐ, ví dụ SN-CPU5600-0001' }),
+    Matches(MAU_SO_SERIAL, { each: moiPhanTu, message: 'Số serial phải có dạng SN-DANHMỤC-SỐ, ví dụ SN-CPU-0001' }),
 )

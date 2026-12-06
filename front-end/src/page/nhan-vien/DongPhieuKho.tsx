@@ -112,12 +112,12 @@ export default function DongPhieuKho({ loai, dong, cacDanhMuc, coTheXoa, onDoi, 
             label="Số serial từng chiếc"
             value={dong.serial}
             onChange={(e) => onDoi({ serial: e.currentTarget.value })}
-            placeholder={'SN-CPU5600-0001\nSN-CPU5600-0002'}
+            placeholder={'SN-CPU-0001\nSN-CPU-0002'}
             className="mt-2"
           />
           <span className="mt-1 block text-sm text-muted">
             {laNhap
-              ? 'Để trống thì hệ thống tự cấp số theo dạng SN-MÃ-SỐ. Nếu nhập, mỗi dòng một serial và số dòng bằng số lượng.'
+              ? 'Để trống thì hệ thống tự cấp số theo dạng SN-DANHMỤC-SỐ. Nếu nhập, mỗi dòng một serial và số dòng bằng số lượng.'
               : 'Để trống thì lấy các chiếc nhập sớm nhất. Với hàng hỏng hoặc mất, nên nhập đúng serial của chiếc đó (mỗi dòng một serial, số dòng bằng số lượng).'}
           </span>
         </details>

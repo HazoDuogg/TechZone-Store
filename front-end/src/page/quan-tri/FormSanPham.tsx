@@ -5,7 +5,7 @@ import api from '../../lib/api'
 import { useGuiForm } from '../../hooks/useGuiForm'
 import { useTaiDuLieu } from '../../hooks/useTaiDuLieu'
 import { CAC_TRANG_THAI_SAN_PHAM, NHAN_TRANG_THAI_SAN_PHAM } from '../../constants'
-import type { DanhMucDayDu, SanPhamQuanTriChiTiet } from '../../types'
+import type { DanhMucDayDu, NhaSanXuat, SanPhamQuanTriChiTiet } from '../../types'
 
 const thongSoThanhChu = (thongSo: Record<string, string> | null) =>
   Object.entries(thongSo ?? {})
@@ -33,6 +33,7 @@ type Props = {
 function FormSanPham({ chiTiet, cacDanhMuc, onDong, onLuu }: Omit<Props, 'idSanPham'> & { chiTiet?: SanPhamQuanTriChiTiet }) {
   const { dangGui, loi, datLoi, gui } = useGuiForm()
   const [anh, setAnh] = useState<string[]>(() => chiTiet?.anh.map((a) => a.duongDan) ?? [])
+  const { duLieu: cacNhaSanXuat = [] } = useTaiDuLieu<NhaSanXuat[]>('/nha-san-xuat')
 
   function luu(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -48,6 +49,7 @@ function FormSanPham({ chiTiet, cacDanhMuc, onDong, onLuu }: Omit<Props, 'idSanP
       idDanhMuc: Number(form.get('idDanhMuc')),
       ten: String(form.get('ten')),
       thuongHieu: String(form.get('thuongHieu')),
+      idNhaSanXuat: form.get('idNhaSanXuat') ? Number(form.get('idNhaSanXuat')) : null,
       gia: Number(form.get('gia')),
       giaNiemYet: giaNiemYet ? Number(giaNiemYet) : null,
       soThangBaoHanh: Number(form.get('soThangBaoHanh')),
@@ -65,6 +67,14 @@ function FormSanPham({ chiTiet, cacDanhMuc, onDong, onLuu }: Omit<Props, 'idSanP
       <TruongNhap name="ten" label="Tên sản phẩm" required defaultValue={chiTiet?.ten} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TruongNhap name="thuongHieu" label="Thương hiệu" defaultValue={chiTiet?.thuongHieu ?? ''} />
+        <OChon name="idNhaSanXuat" label="Nhà sản xuất" defaultValue={chiTiet?.nhaSanXuat?.id ?? ''}>
+          <option value="">Chưa chọn</option>
+          {cacNhaSanXuat.map((nsx) => (
+            <option key={nsx.id} value={nsx.id}>
+              {nsx.ten}
+            </option>
+          ))}
+        </OChon>
         <OChon name="idDanhMuc" label="Danh mục" required defaultValue={chiTiet?.danhMuc.id ?? cacDanhMuc[0]?.id}>
           {cacDanhMuc.map((dm) => (
             <option key={dm.id} value={dm.id}>

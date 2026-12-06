@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { LaSoDienThoai } from '../../../common/validators/la-so-dien-thoai';
 
 const caiTrim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value)
 
@@ -12,6 +13,6 @@ export class CapNhatHoSoDTO {
     hoTen?: string
 
     @IsOptional()
-    @Matches(/^[0-9]{9,11}$/, { message: 'Số điện thoại không hợp lệ' })
+    @LaSoDienThoai()
     soDienThoai?: string
 }

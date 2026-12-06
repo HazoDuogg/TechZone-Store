@@ -1,18 +1,18 @@
-import { IsOptional, Matches } from 'class-validator';
+import { IsOptional } from 'class-validator';
+import { LaSoDienThoai } from '../../../common/validators/la-so-dien-thoai';
 import { LaMaDon } from '../../../common/validators/la-ma-don';
-
-const SO_DIEN_THOAI = /^[0-9]{9,11}$/
 
 export class TraCuuDonDTO {
     @LaMaDon()
     ma: string
 
-    @Matches(SO_DIEN_THOAI, { message: 'Số điện thoại không hợp lệ' })
-    soDienThoai: string
+    @IsOptional()
+    @LaSoDienThoai()
+    soDienThoai?: string
 }
 
 export class HuyDonDTO {
     @IsOptional()
-    @Matches(SO_DIEN_THOAI, { message: 'Số điện thoại không hợp lệ' })
+    @LaSoDienThoai()
     soDienThoai?: string
 }

@@ -30,6 +30,7 @@ export type DonHangChiTiet = {
   phiVanChuyen: number
   tongTien: number
   thanhToan: ThanhToanDon | null
+  choPhepHuy?: boolean
 }
 
 export type DonHangTomTat = {

@@ -2,6 +2,7 @@ import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColum
 import { DanhMuc } from "../../danh-muc/entities/danh-muc.entities";
 import { decimalTransformer } from "../../../common/transformers/decimal.transformer";
 import { ChiTietSanPham } from "./chi-tiet-san-pham.entities";
+import { NhaSanXuat } from "../../nha-san-xuat/entities/nha-san-xuat.entities";
 
 @Entity('san_pham')
 export class SanPham {
@@ -11,6 +12,10 @@ export class SanPham {
     @ManyToOne(() => DanhMuc)
     @JoinColumn({ name: 'id_danh_muc' })
     danhMuc: Relation<DanhMuc>
+
+    @ManyToOne(() => NhaSanXuat, { nullable: true })
+    @JoinColumn({ name: 'id_nha_san_xuat' })
+    nhaSanXuat: Relation<NhaSanXuat> | null
 
     @Column({ name: 'ten', type: 'varchar', length: 200 })
     ten: string

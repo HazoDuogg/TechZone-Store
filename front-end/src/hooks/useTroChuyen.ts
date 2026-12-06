@@ -10,7 +10,7 @@ export function useTroChuyen() {
 
   async function gui(noiDung: string) {
     const cauHoi = noiDung.trim()
-    const { cacTinNhan, themTinNhan, datDangTraLoi } = useTroLy.getState()
+    const { cacTinNhan, themTinNhan, datDangTraLoi, phien } = useTroLy.getState()
     if (!cauHoi || dangTraLoi) return
 
     const cacLuot = [...cacTinNhan.filter((tinNhan) => !tinNhan.loi), { vaiTro: 'nguoi_dung' as const, noiDung: cauHoi }]
@@ -21,11 +21,13 @@ export function useTroChuyen() {
     datDangTraLoi(true)
     try {
       const res = await api.post<{ noiDung: string }>('/tro-ly/tro-chuyen', { cacLuot })
-      useTroLy.getState().themTinNhan({ vaiTro: 'tro_ly', noiDung: res.data.noiDung })
+      if (useTroLy.getState().phien === phien) useTroLy.getState().themTinNhan({ vaiTro: 'tro_ly', noiDung: res.data.noiDung })
     } catch (err) {
-      useTroLy.getState().themTinNhan({ vaiTro: 'tro_ly', noiDung: layThongBaoLoi(err, 'Trợ lý chưa trả lời được, bạn thử lại sau nhé'), loi: true })
+      if (useTroLy.getState().phien === phien) {
+        useTroLy.getState().themTinNhan({ vaiTro: 'tro_ly', noiDung: layThongBaoLoi(err, 'Trợ lý chưa trả lời được, bạn thử lại sau nhé'), loi: true })
+      }
     } finally {
-      useTroLy.getState().datDangTraLoi(false)
+      if (useTroLy.getState().phien === phien) useTroLy.getState().datDangTraLoi(false)
     }
   }
 

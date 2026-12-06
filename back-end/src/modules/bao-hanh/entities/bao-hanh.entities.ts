@@ -2,6 +2,7 @@ import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGenerat
 import { ChiTietSanPham } from "../../san-pham/entities/chi-tiet-san-pham.entities";
 import { NhanVien } from "../../nhan-vien/entities/nhan-vien.entities";
 import { TrangThaiBaoHanh } from "../../../common/enums/trang-thai-bao-hanh.enum";
+import { HuongXuLyBaoHanh } from "../../../common/enums/huong-xu-ly-bao-hanh.enum";
 
 @Entity('bao_hanh')
 export class BaoHanh {
@@ -27,6 +28,9 @@ export class BaoHanh {
 
     @Column({ name: 'ket_qua', type: 'varchar', length: 500, nullable: true })
     ketQua: string | null
+
+    @Column({ name: 'huong_xu_ly', type: 'enum', enum: HuongXuLyBaoHanh, nullable: true })
+    huongXuLy: HuongXuLyBaoHanh | null
 
     @CreateDateColumn({ name: 'ngay_tiep_nhan' })
     ngayTiepNhan: Date

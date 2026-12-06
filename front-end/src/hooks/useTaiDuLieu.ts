@@ -3,7 +3,7 @@ import axios from 'axios'
 import api from '../lib/api'
 import { layThongBaoLoi } from '../lib/thongBaoLoi'
 
-type KetQua<T> = { khoa: string; duLieu?: T; loi?: string }
+type KetQua<T> = { khoa: string; duLieu?: T; loi?: string; maHttp?: number }
 
 export function useTaiDuLieu<T>(url: string | null, thamSo?: Record<string, unknown>) {
   const [ketQua, setKetQua] = useState<KetQua<T>>()
@@ -19,7 +19,7 @@ export function useTaiDuLieu<T>(url: string | null, thamSo?: Record<string, unkn
       .get<T>(url, { params: JSON.parse(khoaThamSo), signal: boHuy.signal })
       .then((res) => setKetQua({ khoa, duLieu: res.data }))
       .catch((err) => {
-        if (!axios.isCancel(err)) setKetQua({ khoa, loi: layThongBaoLoi(err, 'Không tải được dữ liệu') })
+        if (!axios.isCancel(err)) setKetQua({ khoa, loi: layThongBaoLoi(err, 'Không tải được dữ liệu'), maHttp: axios.isAxiosError(err) ? err.response?.status : undefined })
       })
     return () => boHuy.abort()
   }, [url, khoaThamSo, lanTai])
@@ -27,6 +27,7 @@ export function useTaiDuLieu<T>(url: string | null, thamSo?: Record<string, unkn
   return {
     duLieu: ketQua?.duLieu,
     loi: ketQua?.khoa === khoaHienTai ? ketQua?.loi : undefined,
+    maHttp: ketQua?.khoa === khoaHienTai ? ketQua?.maHttp : undefined,
     dangTai: url !== null && ketQua?.khoa !== khoaHienTai,
     taiLai: () => setLanTai((n) => n + 1),
   }

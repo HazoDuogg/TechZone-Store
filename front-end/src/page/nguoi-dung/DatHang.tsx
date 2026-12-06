@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { Nut, OChon, TruongNhap, NutLienKet } from '../../components/GiaoDienCoBan'
 import TomTatDonHang from '../../components/TomTatDonHang'
+import ChonDiaChi from '../../components/ChonDiaChi'
 import api from '../../lib/api'
 import { tienVND } from '../../lib/dinhDang'
 import { layThongBaoLoi } from '../../lib/thongBaoLoi'
@@ -44,7 +45,9 @@ export default function DatHang() {
         tenNguoiNhan: String(form.get('tenNguoiNhan')),
         soDienThoai: String(form.get('soDienThoai')),
         email: String(form.get('email')) || undefined,
-        diaChi: String(form.get('diaChi')),
+        tinhThanh: String(form.get('tinhThanh')),
+        phuongXa: String(form.get('phuongXa')),
+        diaChiChiTiet: String(form.get('diaChiChiTiet')),
         maGiamGia: maGiamGia.trim() || undefined,
         cacDong: cacMuc.map((muc) => ({ idSanPham: muc.sanPham.id, soLuong: muc.soLuong })),
       })
@@ -145,19 +148,11 @@ export default function DatHang() {
                 required
                 inputMode="tel"
                 autoComplete="tel"
+                placeholder="0912345678"
                 defaultValue={diaChiChon?.soDienThoai ?? user?.soDienThoai ?? ''}
               />
               <TruongNhap name="email" label="Email (không bắt buộc)" type="email" autoComplete="email" className="sm:col-span-2" defaultValue={user?.email ?? ''} />
-              <TruongNhap
-                key={'dc' + khoaThongTin}
-                name="diaChi"
-                label="Địa chỉ nhận hàng"
-                required
-                placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành"
-                autoComplete="street-address"
-                className="sm:col-span-2"
-                defaultValue={diaChiChon?.diaChi ?? ''}
-              />
+              <ChonDiaChi key={'dc' + khoaThongTin} diaChiBanDau={diaChiChon?.diaChi} />
               <TruongNhap
                 name="maGiamGia"
                 label="Mã giảm giá (không bắt buộc)"

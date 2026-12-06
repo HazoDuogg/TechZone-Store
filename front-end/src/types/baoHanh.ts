@@ -1,4 +1,4 @@
-import type { TrangThaiBaoHanh } from '../constants'
+import type { HuongXuLyBaoHanh, TrangThaiBaoHanh } from '../constants'
 
 export type PhieuBaoHanh = {
   id: number
@@ -11,6 +11,11 @@ export type PhieuBaoHanh = {
   moTaLoi: string
   trangThai: TrangThaiBaoHanh
   ketQua: string | null
+  huongXuLy: HuongXuLyBaoHanh | null
+  nhaSanXuat: string | null
+  nsxSoDienThoai: string | null
+  nsxEmail: string | null
+  tonKhoCungLoai: number
   ngayTiepNhan: string
   ngayHoanThanh: string | null
   nhanVien: string | null

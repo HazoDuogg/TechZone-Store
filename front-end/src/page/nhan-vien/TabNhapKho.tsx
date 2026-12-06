@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Nut, TruongNhap } from '../../components/GiaoDienCoBan'
+import { Nut, OChon, TruongNhap } from '../../components/GiaoDienCoBan'
 import api from '../../lib/api'
 import { SAN_PHAM_MOI, dongMoi, tachSerial, type DongForm } from '../../lib/dongPhieuKho'
 import { useGuiForm } from '../../hooks/useGuiForm'
 import { useTaiDuLieu } from '../../hooks/useTaiDuLieu'
 import { useAuthStore } from '../../auth/auth'
-import type { DanhMucDayDu, KetQuaPhanTrang, KetQuaPhieuKho, PhieuKho } from '../../types'
+import type { DanhMucDayDu, KetQuaPhanTrang, KetQuaPhieuKho, NhaSanXuat, PhieuKho } from '../../types'
 import BangLichSuPhieuKho from './BangLichSuPhieuKho'
 import DongPhieuKho from './DongPhieuKho'
 import KetQuaPhieu from './KetQuaPhieuKho'
@@ -13,11 +13,13 @@ import KetQuaPhieu from './KetQuaPhieuKho'
 export default function TabNhapKho() {
   const laNhanVien = useAuthStore((s) => s.user?.vaiTro === 'nhan_vien')
   const { duLieu: cacDanhMuc = [] } = useTaiDuLieu<DanhMucDayDu[]>('/danh-muc')
+  const { duLieu: cacNhaSanXuat = [] } = useTaiDuLieu<NhaSanXuat[]>('/nha-san-xuat')
   const [trang, setTrang] = useState(1)
   const { duLieu: lichSu, loi: loiLichSu, taiLai } = useTaiDuLieu<KetQuaPhanTrang<PhieuKho>>('/phieu-kho', { loai: 'nhap', trang, soLuong: 10 })
   const { dangGui, loi, datLoi, xoaLoi, gui } = useGuiForm()
   const [cacDong, setCacDong] = useState<DongForm[]>(() => [dongMoi()])
   const [ghiChu, setGhiChu] = useState('')
+  const [idNhaSanXuat, setIdNhaSanXuat] = useState('')
   const [phieuVuaLap, setPhieuVuaLap] = useState<KetQuaPhieuKho | null>(null)
 
   const doiDong = (khoa: number, thayDoi: Partial<DongForm>) => {
@@ -44,10 +46,14 @@ export default function TabNhapKho() {
     })
 
     gui(
-      () => api.post<KetQuaPhieuKho>('/phieu-kho/nhap', { ghiChu, cacDong: cacDongGui }).then((res) => setPhieuVuaLap(res.data)),
+      () =>
+        api
+          .post<KetQuaPhieuKho>('/phieu-kho/nhap', { ghiChu, idNhaSanXuat: idNhaSanXuat ? Number(idNhaSanXuat) : undefined, cacDong: cacDongGui })
+          .then((res) => setPhieuVuaLap(res.data)),
       () => {
         setCacDong([dongMoi()])
         setGhiChu('')
+        setIdNhaSanXuat('')
         setTrang(1)
         taiLai()
       },
@@ -61,6 +67,14 @@ export default function TabNhapKho() {
         {laNhanVien ? (
           <form onSubmit={lapPhieu} className="space-y-4 rounded-xl bg-white p-5">
             {loi && <p className="text-sm font-semibold text-danger">{loi}</p>}
+            <OChon label="Nhà sản xuất của phiếu" value={idNhaSanXuat} onChange={(e) => setIdNhaSanXuat(e.currentTarget.value)}>
+              <option value="">Không ghi nhà sản xuất</option>
+              {cacNhaSanXuat.map((nsx) => (
+                <option key={nsx.id} value={nsx.id}>
+                  {nsx.ten}
+                </option>
+              ))}
+            </OChon>
             {cacDong.map((dong) => (
               <DongPhieuKho
                 key={dong.khoa}

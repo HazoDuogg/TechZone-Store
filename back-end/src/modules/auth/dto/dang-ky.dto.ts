@@ -1,4 +1,5 @@
-import { IsEmail, IsNotEmpty, IsString, Length, Matches } from "class-validator";
+import { IsEmail, IsNotEmpty, IsString, Length } from "class-validator";
+import { LaSoDienThoai } from '../../../common/validators/la-so-dien-thoai';
 
 export class DangKyDTO {
     @IsEmail()
@@ -12,6 +13,6 @@ export class DangKyDTO {
     @IsNotEmpty()
     hoTen: string
 
-    @Matches(/^[0-9]{9,11}$/, { message: 'Số điện thoại không hợp lệ' })
+    @LaSoDienThoai()
     soDienThoai: string
 }

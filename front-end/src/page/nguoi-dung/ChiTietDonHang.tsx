@@ -64,7 +64,7 @@ export default function ChiTietDonHang() {
       </Link>
       <h1 className="mt-2 mb-6 text-3xl font-extrabold tracking-tight">Chi tiết đơn hàng</h1>
       <NoiDungDonHang don={don} />
-      {don.trangThai === 'cho_xac_nhan' ? (
+      {don.choPhepHuy ? (
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <Nut
             variant="danger"
@@ -75,10 +75,10 @@ export default function ChiTietDonHang() {
           >
             Hủy đơn hàng
           </Nut>
-          <span className="text-sm text-muted">Chỉ hủy được khi đơn chưa được xác nhận.</span>
+          <span className="text-sm text-muted">Chỉ hủy được trong 1 giờ sau khi đặt và khi đơn chưa được xác nhận.</span>
         </div>
       ) : (
-        don.trangThai !== 'da_huy' && <p className="mt-6 text-sm text-muted">Đơn đã được xử lý nên không thể tự hủy. Vui lòng liên hệ cửa hàng nếu cần hỗ trợ.</p>
+        don.trangThai !== 'da_huy' && <p className="mt-6 text-sm text-muted">Đơn đã được xử lý hoặc đã quá 1 giờ nên không thể tự hủy. Vui lòng liên hệ cửa hàng nếu cần hỗ trợ.</p>
       )}
 
       {dangXacNhanHuy && (

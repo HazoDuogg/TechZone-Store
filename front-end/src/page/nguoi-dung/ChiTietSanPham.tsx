@@ -21,7 +21,7 @@ function NoiDungChiTiet({ id }: { id?: string }) {
   const chuyenTrang = useNavigate()
   const them = useGioHang((s) => s.them)
   const thongBao = useThongBao((s) => s.hien)
-  const { duLieu: sanPhamChiTiet, loi } = useTaiDuLieu<SanPhamChiTiet>(`/san-pham/${id}`)
+  const { duLieu: sanPhamChiTiet, loi, maHttp } = useTaiDuLieu<SanPhamChiTiet>(`/san-pham/${id}`)
   const { duLieu: cungLoai } = useTaiDuLieu<KetQuaPhanTrang<SanPham>>(sanPhamChiTiet ? '/san-pham' : null, { danhMuc: sanPhamChiTiet?.danhMuc.id, soLuong: 12 })
   const sanPhamCungLoai = (cungLoai?.duLieu ?? []).filter((x) => x.id !== sanPhamChiTiet?.id)
 
@@ -37,7 +37,7 @@ function NoiDungChiTiet({ id }: { id?: string }) {
       <div className="mx-auto max-w-3xl px-4 py-16">
         <TrangTrong>
           <p className="font-semibold text-ink">{loi}</p>
-          {loi.includes('ngừng kinh doanh') && <p className="mt-1">Sản phẩm không còn được bán. Các đơn hàng cũ của bạn vẫn được giữ nguyên.</p>}
+          {maHttp === 410 && <p className="mt-1">Sản phẩm không còn được bán. Các đơn hàng cũ của bạn vẫn được giữ nguyên.</p>}
           <Link to="/san-pham" className="mt-3 inline-block font-semibold text-brand">
             Xem các sản phẩm khác
           </Link>

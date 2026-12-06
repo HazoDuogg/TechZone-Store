@@ -58,9 +58,19 @@ CREATE TABLE danh_muc (
   UNIQUE KEY uq_danh_muc_ten (ten)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE nha_san_xuat (
+  id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  ten            VARCHAR(100) NOT NULL,
+  so_dien_thoai  VARCHAR(15)  NULL,
+  email          VARCHAR(100) NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_nha_san_xuat_ten (ten)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE san_pham (
   id                INT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_danh_muc       INT UNSIGNED NOT NULL,
+  id_nha_san_xuat   INT UNSIGNED NULL,
   ten               VARCHAR(200) NOT NULL,
   thuong_hieu       VARCHAR(100) NULL,
   gia               DECIMAL(12,0) NOT NULL,
@@ -70,7 +80,8 @@ CREATE TABLE san_pham (
   so_thang_bao_hanh TINYINT UNSIGNED NOT NULL DEFAULT 12,
   trang_thai        ENUM('cho_bo_sung','dang_ban','ngung_ban','da_xoa') NOT NULL DEFAULT 'cho_bo_sung',
   PRIMARY KEY (id),
-  FOREIGN KEY (id_danh_muc) REFERENCES danh_muc(id)
+  FOREIGN KEY (id_danh_muc) REFERENCES danh_muc(id),
+  FOREIGN KEY (id_nha_san_xuat) REFERENCES nha_san_xuat(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE anh_san_pham (
@@ -132,11 +143,13 @@ CREATE TABLE chi_tiet_don_hang (
 CREATE TABLE phieu_nhap_xuat (
   id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_nhan_vien  INT UNSIGNED NOT NULL,
+  id_nha_san_xuat INT UNSIGNED NULL,
   loai          ENUM('nhap','xuat') NOT NULL,
   ngay_lap      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   ghi_chu       VARCHAR(255) NULL,
   PRIMARY KEY (id),
-  FOREIGN KEY (id_nhan_vien) REFERENCES nhan_vien(id)
+  FOREIGN KEY (id_nhan_vien) REFERENCES nhan_vien(id),
+  FOREIGN KEY (id_nha_san_xuat) REFERENCES nha_san_xuat(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE chi_tiet_san_pham (
@@ -185,6 +198,7 @@ CREATE TABLE bao_hanh (
   mo_ta_loi             VARCHAR(500) NOT NULL,
   trang_thai            ENUM('tiep_nhan','dang_xu_ly','hoan_tat','tu_choi') NOT NULL DEFAULT 'tiep_nhan',
   ket_qua               VARCHAR(500) NULL,
+  huong_xu_ly           ENUM('sua_chua','doi_tu_kho','doi_tra_nha_san_xuat') NULL,
   ngay_tiep_nhan        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   ngay_hoan_thanh       DATETIME NULL,
   PRIMARY KEY (id),

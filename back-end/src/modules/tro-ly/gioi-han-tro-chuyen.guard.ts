@@ -14,13 +14,13 @@ export class GioiHanTroChuyenGuard implements CanActivate {
     const khoa = yeuCau.ip ?? 'khong-ro'
     const bayGio = Date.now()
 
-    const gan = (this.lanGoi.get(khoa) ?? []).filter((thoiDiem) => bayGio - thoiDiem < CUA_SO_MS)
-    if (gan.length >= SO_LAN_TOI_DA) {
-      this.lanGoi.set(khoa, gan)
+    const cacLanTrongCuaSo = (this.lanGoi.get(khoa) ?? []).filter((thoiDiem) => bayGio - thoiDiem < CUA_SO_MS)
+    if (cacLanTrongCuaSo.length >= SO_LAN_TOI_DA) {
+      this.lanGoi.set(khoa, cacLanTrongCuaSo)
       throw new HttpException('Bạn hỏi hơi nhanh, hãy thử lại sau ít phút', HttpStatus.TOO_MANY_REQUESTS)
     }
-    gan.push(bayGio)
-    this.lanGoi.set(khoa, gan)
+    cacLanTrongCuaSo.push(bayGio)
+    this.lanGoi.set(khoa, cacLanTrongCuaSo)
 
     if (this.lanGoi.size > SO_NGUOI_TOI_DA_TRONG_BO_NHO) {
       for (const [ip, cacLan] of this.lanGoi) {

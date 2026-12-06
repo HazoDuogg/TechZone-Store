@@ -11,6 +11,9 @@ export class LocSanPhamQuanTriDTO {
     @IsOptional() @Type(() => Number) @IsInt() @Min(1)
     danhMuc?: number
 
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1)
+    idNhaSanXuat?: number
+
     @IsOptional()
     @IsIn(['cho_bo_sung', 'dang_ban', 'ngung_ban'])
     trangThai?: 'cho_bo_sung' | 'dang_ban' | 'ngung_ban'

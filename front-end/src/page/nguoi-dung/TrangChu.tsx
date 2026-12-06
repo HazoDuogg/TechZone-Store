@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { NutLienKet } from '../../components/GiaoDienCoBan'
 import { TheSanPham } from '../../components/SanPham'
+import BannerTrangChu from '../../components/BannerTrangChu'
 import { ANH_BANNER, anhTheoDuongDan } from '../../lib/duongDanAnh'
 import { useTaiDuLieu } from '../../hooks/useTaiDuLieu'
 import type { DanhMucDayDu, KetQuaPhanTrang, SanPham } from '../../types'
@@ -25,7 +26,7 @@ export default function TrangChu() {
     <>
       <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pt-10 pb-4 sm:px-6 sm:pt-16 lg:grid-cols-[1.1fr_1fr]">
         <div className="rise">
-          <h1 className="text-[clamp(2.4rem,6vw,4.75rem)] leading-[1.02] font-extrabold tracking-tight">Chọn đúng linh kiện, lắp đúng cấu hình.</h1>
+          <h1 className="text-[clamp(2.4rem,6vw,4.75rem)] leading-[1.02] font-extrabold tracking-tight">Chọn đúng linh kiện, lắp đúng cấu hình</h1>
           <p className="mt-6 max-w-xl text-lg text-muted">
             TechZone bán linh kiện máy tính chính hãng. Nhập ngân sách, trợ lý của chúng tôi chọn sẵn bộ linh kiện tương thích với nhau và báo tổng tiền ngay.
           </p>
@@ -38,10 +39,22 @@ export default function TrangChu() {
             </NutLienKet>
           </div>
         </div>
-        <Link to="/san-pham" className="rise block overflow-hidden rounded-xl bg-surface" style={{ animationDelay: '90ms' }}>
-          <img src={ANH_BANNER} alt="Linh kiện máy tính chính hãng tại TechZone" className="aspect-5/4 w-full object-cover" />
+        <Link
+          to="/san-pham"
+          className="group rise block overflow-hidden rounded-2xl bg-ink shadow-md ring-1 shadow-black/10 ring-black/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-black/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          style={{ animationDelay: '90ms' }}
+        >
+          <img
+            src={ANH_BANNER}
+            alt="Linh kiện máy tính chính hãng tại TechZone"
+            className="aspect-5/4 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          />
         </Link>
       </section>
+
+      <div className="mx-auto mt-10 max-w-7xl px-4 sm:px-6">
+        <BannerTrangChu />
+      </div>
 
       <section className="mx-auto mt-24 max-w-7xl px-4 sm:px-6" aria-labelledby="cats">
         <h2 id="cats" className="text-3xl font-extrabold tracking-tight sm:text-4xl">

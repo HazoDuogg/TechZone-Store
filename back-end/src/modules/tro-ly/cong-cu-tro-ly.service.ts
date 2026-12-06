@@ -46,8 +46,12 @@ export class CongCuTroLyService {
   private async timSanPham(thamSo: Record<string, unknown>): Promise<KetQuaCongCu> {
     const tenDanhMuc = laChuoi(thamSo.danhMuc)
     let danhMuc: number | undefined
+
     if (tenDanhMuc) {
-      const dong = await this.dataSource.query<{ id: number }[]>('SELECT id FROM danh_muc WHERE da_xoa = 0 AND (LOWER(ten) = LOWER(?) OR ten LIKE ?) LIMIT 1', [tenDanhMuc, `%${tenDanhMuc}%`])
+      const dong = await this.dataSource.query<{ id: number }[]>(
+        'SELECT id FROM danh_muc WHERE da_xoa = 0 AND (LOWER(ten) = LOWER(?) OR ten LIKE ?) ORDER BY LOWER(ten) = LOWER(?) DESC, id LIMIT 1',
+        [tenDanhMuc, `%${tenDanhMuc.replace(/[\\%_]/g, '\\$&')}%`, tenDanhMuc],
+      )
       if (!dong[0]) {
         const cacDanhMuc = await this.dataSource.query<{ ten: string }[]>('SELECT ten FROM danh_muc WHERE da_xoa = 0 ORDER BY id')
         return { loi: `Không có danh mục "${tenDanhMuc}"`, cacDanhMucHienCo: cacDanhMuc.map((d) => d.ten) }

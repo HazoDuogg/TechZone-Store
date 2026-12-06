@@ -22,6 +22,11 @@ export class TaoSanPhamDTO {
     @MaxLength(100)
     thuongHieu?: string | null
 
+    @IsOptional()
+    @IsInt()
+    @Min(1)
+    idNhaSanXuat?: number | null
+
     @IsInt()
     @Min(0)
     gia: number

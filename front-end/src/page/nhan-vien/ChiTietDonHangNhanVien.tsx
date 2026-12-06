@@ -39,8 +39,8 @@ function HopThoaiDoiSerial({ ma, soSerialCu, onDong, onXong }: { ma: string; soS
           label="Số serial mới"
           required
           autoFocus
-          placeholder="SN-CPU5600-0001"
-          hint="Dạng SN-MÃ-SỐ. Chỉ nhận chiếc cùng sản phẩm và đang còn trong kho."
+          placeholder="SN-CPU-0001"
+          hint="Dạng SN-DANHMỤC-SỐ. Chỉ nhận chiếc cùng sản phẩm và đang còn trong kho."
         />
         <label className="flex items-center gap-2 text-[15px]">
           <input type="checkbox" name="danhDauLoi" className="size-4 accent-brand" />

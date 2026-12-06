@@ -7,7 +7,7 @@ import { tienVND } from '../../lib/dinhDang'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useTaiDuLieu } from '../../hooks/useTaiDuLieu'
 import { CAC_TRANG_THAI_SAN_PHAM, NHAN_TRANG_THAI_SAN_PHAM } from '../../constants'
-import type { DanhMucDayDu, KetQuaPhanTrang, SanPhamQuanTri } from '../../types'
+import type { DanhMucDayDu, KetQuaPhanTrang, NhaSanXuat, SanPhamQuanTri } from '../../types'
 
 export function NhanTonKho({ n }: { n: number }) {
   if (n === 0) return <Nhan tone="red">Hết hàng</Nhan>
@@ -18,15 +18,18 @@ export function NhanTonKho({ n }: { n: number }) {
 export default function SanPhamVaTonKho() {
   const [tuKhoa, setTuKhoa] = useState('')
   const [danhMuc, setDanhMuc] = useState('')
+  const [idNhaSanXuat, setIdNhaSanXuat] = useState('')
   const [trangThai, setTrangThai] = useState('dang_ban')
   const [trang, setTrang] = useState(1)
   const [dangMo, setDangMo] = useState<number | null>(null)
   const tuKhoaTre = useDebounce(tuKhoa.trim(), 300)
 
   const { duLieu: cacDanhMuc = [] } = useTaiDuLieu<DanhMucDayDu[]>('/danh-muc')
+  const { duLieu: cacNhaSanXuat = [] } = useTaiDuLieu<NhaSanXuat[]>('/nha-san-xuat')
   const { duLieu: ketQua, loi: loiTai } = useTaiDuLieu<KetQuaPhanTrang<SanPhamQuanTri>>('/san-pham/ton-kho', {
     query: tuKhoaTre || undefined,
     danhMuc: danhMuc || undefined,
+    idNhaSanXuat: idNhaSanXuat || undefined,
     trangThai: trangThai || undefined,
     trang,
     soLuong: 20,
@@ -64,6 +67,22 @@ export default function SanPhamVaTonKho() {
           ))}
         </OChon>
         <OChon
+          aria-label="Lọc theo nhà sản xuất"
+          value={idNhaSanXuat}
+          onChange={(e) => {
+            setIdNhaSanXuat(e.currentTarget.value)
+            setTrang(1)
+          }}
+          className="w-48 [&_select]:bg-white"
+        >
+          <option value="">Mọi nhà sản xuất</option>
+          {cacNhaSanXuat.map((nsx) => (
+            <option key={nsx.id} value={nsx.id}>
+              {nsx.ten}
+            </option>
+          ))}
+        </OChon>
+        <OChon
           aria-label="Lọc theo trạng thái bán"
           value={trangThai}
           onChange={(e) => {
@@ -96,6 +115,7 @@ export default function SanPhamVaTonKho() {
                   <th className={th}>Mã</th>
                   <th className={th}>Sản phẩm</th>
                   <th className={th}>Danh mục</th>
+                  <th className={th}>Nhà sản xuất</th>
                   <th className={th}>Giá bán</th>
                   <th className={th}>Tồn</th>
                   <th className={th}>Tình trạng</th>
@@ -111,6 +131,7 @@ export default function SanPhamVaTonKho() {
                         <div className="text-sm text-muted">{sp.thuongHieu}</div>
                       </td>
                       <td className={td}>{sp.danhMuc.ten}</td>
+                      <td className={td}>{sp.nhaSanXuat?.ten ?? <span className="text-muted">Chưa có</span>}</td>
                       <td className={cx(td, 'whitespace-nowrap')}>
                         {tienVND(sp.gia)}
                         {sp.giaNiemYet && <div className="text-sm text-muted line-through">{tienVND(sp.giaNiemYet)}</div>}
@@ -127,7 +148,7 @@ export default function SanPhamVaTonKho() {
                     </tr>
                     {dangMo === sp.id && (
                       <tr>
-                        <td colSpan={6} className="bg-surface px-4 py-3">
+                        <td colSpan={7} className="bg-surface px-4 py-3">
                           {sp.thongSo && Object.keys(sp.thongSo).length > 0 ? (
                             <dl className="grid gap-x-8 gap-y-1 text-[15px] sm:grid-cols-2">
                               {Object.entries(sp.thongSo).map(([ten, giaTri]) => (

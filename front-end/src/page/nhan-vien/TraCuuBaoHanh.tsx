@@ -96,7 +96,7 @@ export default function TraCuuBaoHanh({ onTiepNhanXong }: { onTiepNhanXong: (maP
           key={cach}
           name="giaTri"
           label={cach === 'Theo serial' ? 'Số serial' : 'Mã đơn hàng'}
-          placeholder={cach === 'Theo serial' ? 'Ví dụ: SN-CPU5600-0001' : 'Ví dụ: TZ1A2B3C4D'}
+          placeholder={cach === 'Theo serial' ? 'Ví dụ: SN-CPU-0001' : 'Ví dụ: TZ1A2B3C4D'}
           required
           className="min-w-0 flex-1 sm:max-w-md"
         />

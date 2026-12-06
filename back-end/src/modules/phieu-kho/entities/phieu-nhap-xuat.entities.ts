@@ -2,6 +2,7 @@ import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, Pri
 import { NhanVien } from "../../nhan-vien/entities/nhan-vien.entities";
 import { LoaiPhieuKho } from "../../../common/enums/loai-phieu-kho.enum";
 import { ChiTietPhieuKho } from "./chi-tiet-phieu-kho.entities";
+import { NhaSanXuat } from "../../nha-san-xuat/entities/nha-san-xuat.entities";
 
 @Entity('phieu_nhap_xuat')
 export class PhieuNhapXuat {
@@ -11,6 +12,10 @@ export class PhieuNhapXuat {
     @ManyToOne(() => NhanVien)
     @JoinColumn({ name: 'id_nhan_vien' })
     nhanVien: Relation<NhanVien>
+
+    @ManyToOne(() => NhaSanXuat, { nullable: true })
+    @JoinColumn({ name: 'id_nha_san_xuat' })
+    nhaSanXuat: Relation<NhaSanXuat> | null
 
     @Column({ name: 'loai', type: 'enum', enum: LoaiPhieuKho })
     loai: LoaiPhieuKho

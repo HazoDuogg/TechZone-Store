@@ -4,6 +4,7 @@ import { KhachHang } from './entities/khach-hang.entities';
 import { DiaChiGiaoHang } from './entities/dia-chi.entities';
 import { CapNhatHoSoDTO } from './dto/cap-nhat-ho-so.dto';
 import { CapNhatDiaChiDTO, LuuDiaChiDTO } from './dto/dia-chi.dto';
+import { ghepDiaChi } from '../../common/utils/dinh-dang-dia-chi';
 import { boGiaTriUndefined } from '../../common/utils/bo-gia-tri-undefined';
 import { LocKhachHangDTO } from './dto/loc-khach-hang.dto';
 import { CapNhatGhiChuDTO } from './dto/cap-nhat-ghi-chu.dto';
@@ -60,7 +61,7 @@ export class KhachHangService {
 
       const macDinh = dto.macDinh === true || soHienCo === 0
       if (macDinh) await this.boMacDinh(manager, khachHang.id)
-      const diaChi = await manager.save(DiaChiGiaoHang, { tenNguoiNhan: dto.tenNguoiNhan, soDienThoai: dto.soDienThoai, diaChi: dto.diaChi, macDinh, khachHang })
+      const diaChi = await manager.save(DiaChiGiaoHang, { tenNguoiNhan: dto.tenNguoiNhan, soDienThoai: dto.soDienThoai, diaChi: ghepDiaChi(dto), macDinh, khachHang })
       return rutGonDiaChi(diaChi)
     })
   }
@@ -70,8 +71,14 @@ export class KhachHangService {
       const khachHang = await this.khoaKhachHang(manager, idTaiKhoan)
       const diaChi = await this.timDiaChi(manager, khachHang.id, id)
 
-      const { macDinh, ...thongTin } = boGiaTriUndefined(dto)
+      const { macDinh, tinhThanh, phuongXa, diaChiChiTiet, ...thongTin } = boGiaTriUndefined(dto)
       Object.assign(diaChi, thongTin)
+      if (tinhThanh || phuongXa || diaChiChiTiet) {
+        if (!tinhThanh || !phuongXa || !diaChiChiTiet) {
+          throw new BadRequestException('Cần nhập đủ tỉnh/thành phố, phường/xã và địa chỉ chi tiết')
+        }
+        diaChi.diaChi = ghepDiaChi({ tinhThanh, phuongXa, diaChiChiTiet })
+      }
       if (macDinh && !diaChi.macDinh) {
         await this.boMacDinh(manager, khachHang.id)
         diaChi.macDinh = true

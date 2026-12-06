@@ -7,6 +7,14 @@ export const NHAN_TRANG_THAI_BAO_HANH = {
 
 export type TrangThaiBaoHanh = keyof typeof NHAN_TRANG_THAI_BAO_HANH
 
+export const NHAN_HUONG_XU_LY = {
+  sua_chua: 'Sửa chữa',
+  doi_tu_kho: 'Đổi từ kho',
+  doi_tra_nha_san_xuat: 'Đổi trả nhà sản xuất',
+} as const
+
+export type HuongXuLyBaoHanh = keyof typeof NHAN_HUONG_XU_LY
+
 export const CAC_TRANG_THAI_BAO_HANH = Object.keys(NHAN_TRANG_THAI_BAO_HANH) as TrangThaiBaoHanh[]
 
 export const BUOC_TIEP_BAO_HANH: Record<TrangThaiBaoHanh, TrangThaiBaoHanh[]> = {

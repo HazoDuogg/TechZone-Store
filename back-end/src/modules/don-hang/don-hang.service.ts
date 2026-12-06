@@ -6,6 +6,7 @@ import { SanPham } from '../san-pham/entities/san-pham.entities';
 import { ChiTietSanPham } from '../san-pham/entities/chi-tiet-san-pham.entities';
 import { KhachHang } from '../khach-hang/entities/khach-hang.entities';
 import { randomBytes } from 'crypto';
+import { ghepDiaChi } from '../../common/utils/dinh-dang-dia-chi';
 import { ChiTietDonHang } from './entities/chi-tiet-don-hang.entities';
 import { ThanhToan } from './entities/thanh-toan.entities';
 import { DatHangDTO, TamTinhDTO } from './dto/tao-don-hang.dto';
@@ -18,6 +19,7 @@ import type { NguoiDungHienTai } from '../../common/guards/jwt-auth.guard';
 
 const PHI_VAN_CHUYEN = 30_000
 const MIEN_PHI_TU = 5_000_000
+const THOI_GIAN_KHACH_DUOC_HUY_MS = 60 * 60 * 1000
 
 @Injectable()
 export class DonHangService {
@@ -68,7 +70,7 @@ export class DonHangService {
         tenNguoiNhan: dto.tenNguoiNhan,
         soDienThoai: dto.soDienThoai,
         email: dto.email ?? null,
-        diaChi: dto.diaChi,
+        diaChi: ghepDiaChi(dto),
         phiVanChuyen,
         tienGiam,
       })
@@ -150,7 +152,13 @@ export class DonHangService {
   }
 
   async traCuu(dto: TraCuuDonDTO) {
-    const don = await this.dataSource.getRepository(DonHang).findOne({ where: { ma: dto.ma, soDienThoai: dto.soDienThoai } })
+    const query = await this.dataSource.getRepository(DonHang).createQueryBuilder('don')
+    query.where('don.ma = :ma', { ma: dto.ma })
+    if (dto.soDienThoai) {
+      query.andWhere('don.soDienThoai = :soDienThoai', { soDienThoai: dto.soDienThoai })
+    }
+
+    const don = await query.getOne()
     if (!don) {
       throw new NotFoundException('Không tìm thấy đơn hàng khớp với mã đơn và số điện thoại đã nhập')
     }
@@ -169,6 +177,9 @@ export class DonHangService {
     await this.donHangQuanLyService.doiTrangThai(ma, TrangThaiDonHang.DA_HUY, nguoiDung?.sub ?? 0, (donDangKhoa) => {
       if (donDangKhoa.trangThai !== TrangThaiDonHang.CHO_XAC_NHAN) {
         throw new ConflictException('Chỉ hủy được đơn đang chờ xác nhận. Đơn đã được xử lý, vui lòng liên hệ cửa hàng')
+      }
+      if (!this.conHanKhachHuy(donDangKhoa.ngayDat)) {
+        throw new ConflictException('Đơn đã đặt quá 1 giờ nên không thể tự hủy, vui lòng liên hệ cửa hàng')
       }
     })
     return this.chiTietChoKhach(ma)
@@ -190,6 +201,10 @@ export class DonHangService {
   private async chiTietChoKhach(ma: string) {
     const { nhanVienXuLy, ...chiTiet } = await this.donHangQuanLyService.xemChiTiet(ma)
     void nhanVienXuLy
-    return chiTiet
+    return { ...chiTiet, choPhepHuy: chiTiet.trangThai === TrangThaiDonHang.CHO_XAC_NHAN && this.conHanKhachHuy(chiTiet.ngayDat) }
+  }
+
+  private conHanKhachHuy(ngayDat: Date) {
+    return Date.now() - ngayDat.getTime() <= THOI_GIAN_KHACH_DUOC_HUY_MS
   }
 }

@@ -9,6 +9,7 @@ import { layThongBaoLoi } from '../../lib/thongBaoLoi'
 import { useTaiDuLieu } from '../../hooks/useTaiDuLieu'
 import { useGuiForm } from '../../hooks/useGuiForm'
 import { useThongBao } from '../../store/thongBao'
+import { xacNhan } from '../../store/xacNhan'
 
 export default function QuanLyMaGiamGia() {
   const { duLieu: dsMa = [], dangTai, loi: loiTai, taiLai } = useTaiDuLieu<MaGiamGia[]>('/ma-giam-gia')
@@ -52,7 +53,7 @@ export default function QuanLyMaGiamGia() {
   }
 
   async function xoa(ma: MaGiamGia) {
-    if (!window.confirm(`Xóa mã ${ma.ma}?`)) return
+    if (!(await xacNhan({ tieuDe: `Xóa mã ${ma.ma}?`, noiDung: 'Mã sẽ không dùng được nữa.', nhanXacNhan: 'Xóa mã', nguyHiem: true }))) return
     try {
       await api.delete(`/ma-giam-gia/${ma.id}`)
       taiLai()

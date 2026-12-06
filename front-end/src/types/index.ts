@@ -1,4 +1,4 @@
-export type { DanhMuc, DanhMucDayDu, SanPham, SanPhamQuanTri, SanPhamQuanTriChiTiet, SanPhamChiTiet } from './sanPham'
+export type { DanhMuc, DanhMucDayDu, NhaSanXuat, SanPham, SanPhamQuanTri, SanPhamQuanTriChiTiet, SanPhamChiTiet } from './sanPham'
 export type { DongDonHang, ThanhToanDon, DonHangChiTiet, DonHangTomTat, DonHangCuaToi } from './donHang'
 export type { KetQuaPhanTrang } from './chung'
 export type { MaGiamGia } from './maGiamGia'

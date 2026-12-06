@@ -11,6 +11,14 @@ export type DanhMucDayDu = DanhMuc & {
   soSanPham: number
 }
 
+export type NhaSanXuat = {
+  id: number
+  ten: string
+  soDienThoai: string | null
+  email: string | null
+  soSanPham: number
+}
+
 export type SanPham = {
   id: number
   ten: string
@@ -30,8 +38,10 @@ export type SanPhamChiTiet = SanPham & {
 
 export type SanPhamQuanTri = SanPham & {
   trangThai: TrangThaiSanPham
+  nhaSanXuat: Pick<NhaSanXuat, 'id' | 'ten'> | null
 }
 
 export type SanPhamQuanTriChiTiet = SanPhamChiTiet & {
   trangThai: TrangThaiSanPham
+  nhaSanXuat: Pick<NhaSanXuat, 'id' | 'ten'> | null
 }

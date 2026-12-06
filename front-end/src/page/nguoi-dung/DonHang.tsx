@@ -105,8 +105,15 @@ function TraCuuDon() {
     const form = new FormData(e.currentTarget)
     const soDienThoai = String(form.get('soDienThoai')).trim()
     let don: DonHangChiTiet
+    if (soDienThoai) {
+      gui(
+        () => api.post<DonHangChiTiet>('/don-hang/tra-cuu', { ma: String(form.get('ma')), soDienThoai }).then((res) => (don = res.data)),
+        () => chuyenTrang(`/don-hang/${don.ma}`, { state: { traCuu: { don, soDienThoai } } }),
+      )
+      return
+    }
     gui(
-      () => api.post<DonHangChiTiet>('/don-hang/tra-cuu', { ma: String(form.get('ma')), soDienThoai }).then((res) => (don = res.data)),
+      () => api.post<DonHangChiTiet>('/don-hang/tra-cuu', { ma: String(form.get('ma')) }).then((res) => (don = res.data)),
       () => chuyenTrang(`/don-hang/${don.ma}`, { state: { traCuu: { don, soDienThoai } } }),
     )
   }
@@ -116,7 +123,7 @@ function TraCuuDon() {
       <p className="text-muted">Dành cho khách đặt hàng không cần tài khoản. Nhập mã đơn trong tin nhắn xác nhận và số điện thoại đã đặt.</p>
       {loi && <p className="text-sm font-semibold text-danger">{loi}</p>}
       <TruongNhap name="ma" label="Mã đơn hàng" placeholder="TZ1A2B3C4D" required />
-      <TruongNhap name="soDienThoai" label="Số điện thoại" placeholder="0901234567" inputMode="tel" required />
+      <TruongNhap name="soDienThoai" label="Số điện thoại" placeholder="0901234567" inputMode="tel" />
       <Nut size="lg" className="w-full" disabled={dangGui}>
         {dangGui ? 'Đang tra cứu...' : 'Tra cứu'}
       </Nut>

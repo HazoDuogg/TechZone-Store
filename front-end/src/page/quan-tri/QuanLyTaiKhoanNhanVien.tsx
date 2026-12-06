@@ -7,6 +7,7 @@ import { layThongBaoLoi } from '../../lib/thongBaoLoi'
 import { useTaiDuLieu } from '../../hooks/useTaiDuLieu'
 import { useGuiForm } from '../../hooks/useGuiForm'
 import { useThongBao } from '../../store/thongBao'
+import { xacNhan } from '../../store/xacNhan'
 import { CAC_CHUC_NANG, CAC_VI_TRI, NHAN_VI_TRI, QUYEN_MAC_DINH } from '../../constants'
 import type { NhanVien } from '../../types'
 import HopThoaiPhanQuyen from './HopThoaiPhanQuyen'
@@ -64,7 +65,8 @@ function TabNhanVien() {
 
   async function doiTrangThai(nhanVien: NhanVien) {
     const choNghiViec = nhanVien.trangThai === 'hoat_dong'
-    if (choNghiViec && !window.confirm(`Cho ${nhanVien.hoTen} nghỉ việc? Họ sẽ không đăng nhập được nữa.`)) return
+    if (choNghiViec && !(await xacNhan({ tieuDe: `Cho ${nhanVien.hoTen} nghỉ việc?`, noiDung: 'Họ sẽ không đăng nhập được nữa.', nhanXacNhan: 'Cho nghỉ việc', nguyHiem: true })))
+      return
     try {
       await api.patch(`/nhan-vien/${nhanVien.id}`, { trangThai: choNghiViec ? 'nghi_viec' : 'hoat_dong' })
       taiLai()

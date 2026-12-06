@@ -7,6 +7,7 @@ import { layThongBaoLoi } from '../../lib/thongBaoLoi'
 import { useTaiDuLieu } from '../../hooks/useTaiDuLieu'
 import { useGuiForm } from '../../hooks/useGuiForm'
 import { useThongBao } from '../../store/thongBao'
+import { xacNhan } from '../../store/xacNhan'
 import type { DanhMucDayDu } from '../../types'
 
 export default function TabDanhMuc() {
@@ -37,7 +38,7 @@ export default function TabDanhMuc() {
   }
 
   async function xoa(danhMuc: DanhMucDayDu) {
-    if (!window.confirm(`Xóa danh mục ${danhMuc.ten}?`)) return
+    if (!(await xacNhan({ tieuDe: `Xóa danh mục ${danhMuc.ten}?`, nhanXacNhan: 'Xóa danh mục', nguyHiem: true }))) return
     try {
       await api.delete(`/danh-muc/${danhMuc.id}`)
       taiLai()

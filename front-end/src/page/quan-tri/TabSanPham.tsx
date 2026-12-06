@@ -10,6 +10,7 @@ import { layThongBaoLoi } from '../../lib/thongBaoLoi'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useTaiDuLieu } from '../../hooks/useTaiDuLieu'
 import { useThongBao } from '../../store/thongBao'
+import { xacNhan } from '../../store/xacNhan'
 import { CAC_TRANG_THAI_SAN_PHAM, NHAN_TRANG_THAI_SAN_PHAM } from '../../constants'
 import type { DanhMucDayDu, KetQuaPhanTrang, SanPhamQuanTri } from '../../types'
 import HopThoaiSanPham from './FormSanPham'
@@ -41,7 +42,7 @@ export default function TabSanPham() {
 
   async function doiTrangThai(sanPham: SanPhamQuanTri) {
     const ngungBan = sanPham.trangThai === 'dang_ban'
-    if (ngungBan && !window.confirm(`Ngừng bán ${sanPham.ten}? Khách sẽ không còn thấy sản phẩm này.`)) return
+    if (ngungBan && !(await xacNhan({ tieuDe: `Ngừng bán ${sanPham.ten}?`, noiDung: 'Khách sẽ không còn thấy sản phẩm này.', nhanXacNhan: 'Ngừng bán', nguyHiem: true }))) return
     try {
       await api.patch(`/san-pham/${sanPham.id}`, { trangThai: ngungBan ? 'ngung_ban' : 'dang_ban' })
       taiLai()
@@ -51,7 +52,15 @@ export default function TabSanPham() {
   }
 
   async function xoa(sanPham: SanPhamQuanTri) {
-    if (!window.confirm(`Xóa ${sanPham.ten}? Sản phẩm sẽ biến mất khỏi mọi danh sách. Nếu đã có đơn hàng thì lịch sử đơn và doanh thu vẫn được giữ.`)) return
+    if (
+      !(await xacNhan({
+        tieuDe: `Xóa ${sanPham.ten}?`,
+        noiDung: 'Sản phẩm sẽ biến mất khỏi mọi danh sách. Nếu đã có đơn hàng thì lịch sử đơn và doanh thu vẫn được giữ.',
+        nhanXacNhan: 'Xóa sản phẩm',
+        nguyHiem: true,
+      }))
+    )
+      return
     try {
       const res = await api.delete<{ kieuXoa: 'xoa_han' | 'giu_lich_su' }>(`/san-pham/${sanPham.id}`)
       if (res.data.kieuXoa === 'giu_lich_su') {

@@ -21,6 +21,7 @@ export type PhieuKho = {
   loai: 'nhap' | 'xuat'
   ngayLap: string
   nhanVien: string
+  nhaSanXuat: string | null
   ghiChu: string | null
   tongSoLuong: number
   cacDong: DongPhieuKho[]
@@ -32,6 +33,7 @@ export type KetQuaPhieuKho = {
   ma: string
   ngayLap: string
   nhanVien: string
+  nhaSanXuat?: string | null
   ghiChu: string | null
   cacDong: { idSanPham: number; ten: string; soLuong: number; sanPhamMoi?: boolean; cacSerial: string[] }[]
 }

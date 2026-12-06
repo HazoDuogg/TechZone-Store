@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { BaoHanh } from './entities/bao-hanh.entities';
 import { ChiTietSanPham } from '../san-pham/entities/chi-tiet-san-pham.entities';
 import { NhanVien } from '../nhan-vien/entities/nhan-vien.entities';
@@ -8,6 +8,8 @@ import { CapNhatBaoHanhDTO } from './dto/cap-nhat-bao-hanh.dto';
 import { LocBaoHanhDTO } from './dto/loc-bao-hanh.dto';
 import { TraCuuBaoHanhDTO } from './dto/tra-cuu-bao-hanh.dto';
 import { TrangThaiBaoHanh } from '../../common/enums/trang-thai-bao-hanh.enum';
+import { HuongXuLyBaoHanh } from '../../common/enums/huong-xu-ly-bao-hanh.enum';
+import { SanPham } from '../san-pham/entities/san-pham.entities';
 import { TrangThaiDonHang } from '../../common/enums/trang-thai-don-hang.enum';
 import { taoMaPhieu } from '../../common/utils/dinh-dang-ma';
 
@@ -57,16 +59,19 @@ const TU_PHIEU = `
   FROM bao_hanh bh
   JOIN chi_tiet_san_pham c ON c.id = bh.id_chi_tiet_san_pham
   JOIN san_pham sp ON sp.id = c.id_san_pham
+  LEFT JOIN nha_san_xuat nsx ON nsx.id = sp.id_nha_san_xuat
   LEFT JOIN chi_tiet_don_hang ct ON ct.id = c.id_chi_tiet_don_hang
   LEFT JOIN don_hang dh ON dh.id = ct.id_don_hang
   LEFT JOIN nhan_vien nv ON nv.id = bh.id_nhan_vien
 `
 
 const CHON_PHIEU = `
-  SELECT bh.id, bh.mo_ta_loi AS moTaLoi, bh.trang_thai AS trangThai, bh.ket_qua AS ketQua,
+  SELECT bh.id, bh.mo_ta_loi AS moTaLoi, bh.trang_thai AS trangThai, bh.ket_qua AS ketQua, bh.huong_xu_ly AS huongXuLy,
          bh.ngay_tiep_nhan AS ngayTiepNhan, bh.ngay_hoan_thanh AS ngayHoanThanh,
          c.so_serial AS soSerial, sp.ten AS tenSanPham,
-         dh.ma AS maDon, dh.ten_nguoi_nhan AS tenNguoiNhan, dh.so_dien_thoai AS soDienThoai, nv.ho_ten AS nhanVien
+         dh.ma AS maDon, dh.ten_nguoi_nhan AS tenNguoiNhan, dh.so_dien_thoai AS soDienThoai, nv.ho_ten AS nhanVien,
+         nsx.ten AS nhaSanXuat, nsx.so_dien_thoai AS nsxSoDienThoai, nsx.email AS nsxEmail,
+         (SELECT COUNT(*) FROM chi_tiet_san_pham x WHERE x.id_san_pham = sp.id AND x.trang_thai = 'trong_kho') AS tonKhoCungLoai
   ${TU_PHIEU}
 `
 
@@ -90,6 +95,10 @@ export class BaoHanhService {
     if (loc.trangThai) {
       dieuKien.push('bh.trang_thai = ?')
       thamSo.push(loc.trangThai)
+    }
+    if (loc.huongXuLy) {
+      dieuKien.push('bh.huong_xu_ly = ?')
+      thamSo.push(loc.huongXuLy)
     }
     if (loc.query) {
       dieuKien.push('(c.so_serial LIKE ? OR dh.ma LIKE ? OR dh.ten_nguoi_nhan LIKE ? OR dh.so_dien_thoai LIKE ?)')
@@ -149,7 +158,7 @@ export class BaoHanhService {
     await this.layNhanVienXuLy(idTaiKhoan)
 
     await this.dataSource.transaction(async (manager) => {
-      const phieu = await manager.findOne(BaoHanh, { where: { id }, lock: { mode: 'pessimistic_write' } })
+      const phieu = await manager.findOne(BaoHanh, { where: { id }, relations: { chiTietSanPham: { sanPham: { nhaSanXuat: true }, chiTietDonHang: true } }, lock: { mode: 'pessimistic_write' } })
       if (!phieu) {
         throw new NotFoundException('Không tìm thấy phiếu bảo hành')
       }
@@ -168,12 +177,70 @@ export class BaoHanhService {
         throw new BadRequestException(`Hãy ghi kết quả xử lý (ít nhất ${KET_QUA_TOI_THIEU} ký tự) khi hoàn tất hoặc từ chối`)
       }
 
+      if (dto.trangThai === TrangThaiBaoHanh.TU_CHOI && dto.huongXuLy) {
+        throw new BadRequestException('Phiếu từ chối không có hướng xử lý')
+      }
+      const huongXuLy = dto.huongXuLy ?? phieu.huongXuLy
+      if (dto.trangThai === TrangThaiBaoHanh.HOAN_TAT) {
+        if (!huongXuLy) {
+          throw new BadRequestException('Hãy chọn hướng xử lý trước khi hoàn tất phiếu')
+        }
+        if (huongXuLy === HuongXuLyBaoHanh.DOI_TRA_NHA_SAN_XUAT) {
+          throw new ConflictException('Phiếu đang chờ nhà sản xuất đổi hàng. Khi hàng mới đã về kho, hãy chọn "Đổi từ kho" để hoàn tất')
+        }
+      }
+      if (huongXuLy && (dto.huongXuLy || dto.trangThai === TrangThaiBaoHanh.HOAN_TAT)) {
+        await this.kiemTraDieuKienDoi(manager, phieu.chiTietSanPham.sanPham, huongXuLy)
+      }
+
       phieu.trangThai = dto.trangThai
+      if (huongXuLy && dto.trangThai !== TrangThaiBaoHanh.TU_CHOI) phieu.huongXuLy = huongXuLy
       if (ketQua !== null) phieu.ketQua = ketQua
+      if (dto.trangThai === TrangThaiBaoHanh.HOAN_TAT && huongXuLy === HuongXuLyBaoHanh.DOI_TU_KHO) {
+        phieu.ketQua = `${ketQua} · Đã đổi sang serial ${await this.doiSerialTuKho(manager, phieu.chiTietSanPham)}`
+      }
       if (ketThuc) phieu.ngayHoanThanh = new Date()
       await manager.save(phieu)
     })
     return this.xemMotPhieu(id)
+  }
+
+  private async kiemTraDieuKienDoi(manager: EntityManager, sanPham: SanPham, huongXuLy: HuongXuLyBaoHanh) {
+    if (huongXuLy === HuongXuLyBaoHanh.SUA_CHUA) return
+
+    const tonKho = await manager.count(ChiTietSanPham, { where: { sanPham: { id: sanPham.id }, trangThai: 'trong_kho' } })
+    if (huongXuLy === HuongXuLyBaoHanh.DOI_TU_KHO && tonKho === 0) {
+      throw new ConflictException('Kho không còn sản phẩm cùng loại để đổi, hãy chọn đổi trả nhà sản xuất')
+    }
+    if (huongXuLy === HuongXuLyBaoHanh.DOI_TRA_NHA_SAN_XUAT) {
+      if (tonKho > 0) {
+        throw new ConflictException(`Kho vẫn còn ${tonKho} sản phẩm cùng loại, hãy đổi từ kho cho khách`)
+      }
+      if (!sanPham.nhaSanXuat) {
+        throw new ConflictException('Sản phẩm chưa có nhà sản xuất nên không thể đổi trả, hãy báo quản trị viên bổ sung')
+      }
+    }
+  }
+
+  private async doiSerialTuKho(manager: EntityManager, serialCu: ChiTietSanPham) {
+    const serialMoi = await manager.createQueryBuilder(ChiTietSanPham, 'c')
+      .where('c.id_san_pham = :idSanPham', { idSanPham: serialCu.sanPham.id })
+      .andWhere("c.trang_thai = 'trong_kho'")
+      .orderBy('c.ngay_nhap', 'ASC')
+      .addOrderBy('c.id', 'ASC')
+      .limit(1)
+      .setLock('pessimistic_write')
+      .getOne()
+    if (!serialMoi) {
+      throw new ConflictException('Kho không còn sản phẩm cùng loại để đổi, hãy chọn đổi trả nhà sản xuất')
+    }
+
+    serialMoi.trangThai = 'da_ban'
+    serialMoi.chiTietDonHang = serialCu.chiTietDonHang
+    serialCu.trangThai = 'loi'
+    serialCu.chiTietDonHang = null
+    await manager.save([serialMoi, serialCu])
+    return serialMoi.soSerial
   }
 
   private async xemMotPhieu(id: number) {

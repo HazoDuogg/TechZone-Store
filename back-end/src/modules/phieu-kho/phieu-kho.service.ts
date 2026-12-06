@@ -1,4 +1,4 @@
-import { taoMaPhieu } from '../../common/utils/dinh-dang-ma';
+import { taoMaDanhMuc, taoMaPhieu } from '../../common/utils/dinh-dang-ma';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
@@ -14,6 +14,7 @@ import { XuatKhoDTO } from './dto/xuat-kho.dto';
 import { LyDoXuatKho } from '../../common/enums/ly-do-xuat-kho.enum';
 import { LocSerialDTO } from './dto/loc-serial.dto';
 import { DanhMuc } from '../danh-muc/entities/danh-muc.entities';
+import { NhaSanXuat } from '../nha-san-xuat/entities/nha-san-xuat.entities';
 
 const NHAN_LY_DO: Record<LyDoXuatKho, string> = {
   [LyDoXuatKho.TRA_NHA_CUNG_CAP]: 'Trả nhà cung cấp',
@@ -22,8 +23,6 @@ const NHAN_LY_DO: Record<LyDoXuatKho, string> = {
   [LyDoXuatKho.NOI_BO]: 'Dùng nội bộ',
   [LyDoXuatKho.KHAC]: 'Lý do khác',
 }
-
-const MAU_TIEN_TO_SERIAL = /^(SN-[A-Z0-9]{2,12}-)[0-9]{4,6}$/
 
 const maPhieu = (loai: LoaiPhieuKho, id: number) => taoMaPhieu(loai === LoaiPhieuKho.NHAP ? 'PN' : 'PX', id)
 
@@ -38,7 +37,7 @@ export class PhieuKhoService {
     const trang = loc.trang ?? 1
     const soLuong = loc.soLuong ?? 20
 
-    const query = this.phieuRepo.createQueryBuilder('p').innerJoinAndSelect('p.nhanVien', 'nv')
+    const query = this.phieuRepo.createQueryBuilder('p').innerJoinAndSelect('p.nhanVien', 'nv').leftJoinAndSelect('p.nhaSanXuat', 'nsx')
     if (loc.loai) query.where('p.loai = :loai', { loai: loc.loai })
     const [dsPhieu, tong] = await query.orderBy('p.id', 'DESC').skip((trang - 1) * soLuong).take(soLuong).getManyAndCount()
 
@@ -74,6 +73,7 @@ export class PhieuKhoService {
           loai: p.loai,
           ngayLap: p.ngayLap,
           nhanVien: p.nhanVien.hoTen,
+          nhaSanXuat: p.nhaSanXuat?.ten ?? null,
           ghiChu: p.ghiChu,
           tongSoLuong: dongCuaPhieu.reduce((tongSl, d) => tongSl + d.soLuong, 0),
           cacDong: dongCuaPhieu,
@@ -89,7 +89,7 @@ export class PhieuKhoService {
 
   async timSerialTrongKho(idSanPham: number, loc: LocSerialDTO) {
     const sanPham = await this.dataSource.getRepository(SanPham).findOne({ where: { id: idSanPham } })
-    if (!sanPham) {
+    if (!sanPham || sanPham.trangThai === 'da_xoa') {
       throw new NotFoundException('Không tìm thấy sản phẩm')
     }
 
@@ -113,7 +113,7 @@ export class PhieuKhoService {
   }
 
   async timSanPham(tuKhoa?: string) {
-    const query = this.dataSource.getRepository(SanPham).createQueryBuilder('sp').innerJoin('sp.danhMuc', 'dm').where("sp.trang_thai <> 'da_xoa'")
+    const query = this.dataSource.getRepository(SanPham).createQueryBuilder('sp').innerJoin('sp.danhMuc', 'dm').leftJoin('sp.nhaSanXuat', 'nsx').where("sp.trang_thai <> 'da_xoa'")
     if (tuKhoa) query.andWhere('(sp.ten LIKE :q OR sp.thuong_hieu LIKE :q)', { q: `%${tuKhoa}%` })
 
     const dsSanPham = await query
@@ -121,10 +121,12 @@ export class PhieuKhoService {
       .addSelect('sp.ten', 'ten')
       .addSelect('sp.thuong_hieu', 'thuongHieu')
       .addSelect('dm.ten', 'danhMuc')
+      .addSelect('nsx.id', 'idNhaSanXuat')
+      .addSelect('nsx.ten', 'nhaSanXuat')
       .addSelect('sp.trang_thai', 'trangThai')
       .orderBy('sp.ten', 'ASC')
       .limit(20)
-      .getRawMany<{ id: number; ten: string; thuongHieu: string | null; danhMuc: string; trangThai: string }>()
+      .getRawMany<{ id: number; ten: string; thuongHieu: string | null; danhMuc: string; idNhaSanXuat: number | null; nhaSanXuat: string | null; trangThai: string }>()
 
     const ids = dsSanPham.map((sp) => sp.id)
     const tonKho = ids.length
@@ -146,28 +148,37 @@ export class PhieuKhoService {
 
     try {
       return await this.dataSource.transaction(async (manager) => {
-        const phieu = await manager.save(PhieuNhapXuat, { nhanVien, loai: LoaiPhieuKho.NHAP, ghiChu: dto.ghiChu ?? null })
+        const nhaSanXuat = dto.idNhaSanXuat ? await manager.findOne(NhaSanXuat, { where: { id: dto.idNhaSanXuat } }) : null
+        if (dto.idNhaSanXuat && !nhaSanXuat) {
+          throw new BadRequestException('Nhà sản xuất không tồn tại')
+        }
+        const phieu = await manager.save(PhieuNhapXuat, { nhanVien, nhaSanXuat, loai: LoaiPhieuKho.NHAP, ghiChu: dto.ghiChu ?? null })
         const ketQua: { idSanPham: number; ten: string; soLuong: number; sanPhamMoi: boolean; cacSerial: string[] }[] = []
         const cacDongTheoThuTu = [...dto.cacDong].sort((a, b) => (a.idSanPham ?? 0) - (b.idSanPham ?? 0))
 
         for (const dong of cacDongTheoThuTu) {
-          if (dong.sanPhamMoi && !(await manager.exists(DanhMuc, { where: { id: dong.sanPhamMoi.idDanhMuc, daXoa: false } }))) {
+          if (dong.sanPhamMoi && !(await manager.findOne(DanhMuc, { where: { id: dong.sanPhamMoi.idDanhMuc, daXoa: false }, lock: { mode: 'pessimistic_read' } }))) {
             throw new BadRequestException('Danh mục không tồn tại')
           }
           const sanPham = dong.sanPhamMoi
-            ? await manager.save(SanPham, { danhMuc: { id: dong.sanPhamMoi.idDanhMuc }, ten: dong.sanPhamMoi.ten, thuongHieu: dong.sanPhamMoi.thuongHieu ?? null, gia: 0, trangThai: 'cho_bo_sung' })
-            : await manager.findOne(SanPham, { where: { id: dong.idSanPham }, lock: { mode: 'pessimistic_write' } })
+            ? await manager.save(SanPham, { danhMuc: { id: dong.sanPhamMoi.idDanhMuc }, ten: dong.sanPhamMoi.ten, thuongHieu: dong.sanPhamMoi.thuongHieu ?? null, gia: 0, trangThai: 'cho_bo_sung', nhaSanXuat })
+            : await manager.findOne(SanPham, { where: { id: dong.idSanPham }, relations: { nhaSanXuat: true }, lock: { mode: 'pessimistic_write' } })
           if (!sanPham || sanPham.trangThai === 'da_xoa') {
             throw new NotFoundException('Không tìm thấy sản phẩm có mã ' + dong.idSanPham)
           }
+          if (nhaSanXuat && sanPham.nhaSanXuat && sanPham.nhaSanXuat.id !== nhaSanXuat.id) {
+            throw new BadRequestException(`"${sanPham.ten}" thuộc nhà sản xuất ${sanPham.nhaSanXuat.ten}, không nhập được trong phiếu của ${nhaSanXuat.ten}`)
+          }
 
-          const cacSerial = dong.cacSerial ?? (await this.sinhSerial(manager, sanPham.id, dong.soLuong))
+          const tenDanhMuc = await this.layTenDanhMuc(manager, sanPham.id)
+          const cacSerial = dong.cacSerial ?? (await this.sinhSerial(manager, tenDanhMuc, dong.soLuong))
+          this.kiemTraTienToSerial(cacSerial, tenDanhMuc)
           await manager.save(ChiTietSanPham, cacSerial.map((soSerial) => ({ sanPham: { id: sanPham.id }, phieuNhap: { id: phieu.id }, soSerial })))
           await manager.save(ChiTietPhieuKho, { phieuNhapXuat: phieu, sanPham: { id: sanPham.id }, soLuong: dong.soLuong })
           ketQua.push({ idSanPham: sanPham.id, ten: sanPham.ten, soLuong: dong.soLuong, sanPhamMoi: !!dong.sanPhamMoi, cacSerial })
         }
 
-        return { id: phieu.id, ma: maPhieu(LoaiPhieuKho.NHAP, phieu.id), ngayLap: phieu.ngayLap, nhanVien: nhanVien.hoTen, ghiChu: phieu.ghiChu, cacDong: ketQua }
+        return { id: phieu.id, ma: maPhieu(LoaiPhieuKho.NHAP, phieu.id), ngayLap: phieu.ngayLap, nhanVien: nhanVien.hoTen, nhaSanXuat: nhaSanXuat?.ten ?? null, ghiChu: phieu.ghiChu, cacDong: ketQua }
       })
     } catch (error) {
       const loi = error as { code?: string; sqlMessage?: string }
@@ -194,7 +205,7 @@ export class PhieuKhoService {
       const cacDongTheoThuTu = [...dto.cacDong].sort((a, b) => a.idSanPham - b.idSanPham)
       for (const dong of cacDongTheoThuTu) {
         const sanPham = await manager.findOne(SanPham, { where: { id: dong.idSanPham } })
-        if (!sanPham) {
+        if (!sanPham || sanPham.trangThai === 'da_xoa') {
           throw new NotFoundException('Không tìm thấy sản phẩm có mã ' + dong.idSanPham)
         }
 
@@ -310,15 +321,8 @@ export class PhieuKhoService {
     }
   }
 
-  private async sinhSerial(manager: EntityManager, idSanPham: number, soLuong: number) {
-    const ganNhat = await manager.createQueryBuilder(ChiTietSanPham, 'c')
-      .select('c.so_serial', 'soSerial')
-      .where('c.id_san_pham = :idSanPham', { idSanPham })
-      .orderBy('c.id', 'DESC')
-      .limit(1)
-      .getRawOne<{ soSerial: string }>()
-    const tienTo = (ganNhat && MAU_TIEN_TO_SERIAL.exec(ganNhat.soSerial)?.[1]) || `SN-P${idSanPham}-`
-
+  private async sinhSerial(manager: EntityManager, tenDanhMuc: string, soLuong: number) {
+    const tienTo = 'SN-' + taoMaDanhMuc(tenDanhMuc) + '-'
     const lonNhat = await manager.createQueryBuilder(ChiTietSanPham, 'c')
       .select('MAX(CAST(SUBSTRING(c.so_serial, :viTri) AS UNSIGNED))', 'so')
       .where('c.so_serial LIKE :mau', { mau: tienTo + '%', viTri: tienTo.length + 1 })
@@ -330,5 +334,21 @@ export class PhieuKhoService {
       throw new ConflictException('Đã hết dải số serial cho sản phẩm này')
     }
     return Array.from({ length: soLuong }, (_, i) => tienTo + String(batDau + i).padStart(4, '0'))
+  }
+
+  private kiemTraTienToSerial(cacSerial: string[], tenDanhMuc: string) {
+    const tienTo = 'SN-' + taoMaDanhMuc(tenDanhMuc) + '-'
+    const serialSai = cacSerial.find((soSerial) => !soSerial.startsWith(tienTo))
+    if (serialSai) {
+      throw new BadRequestException(`Serial ${serialSai} phải bắt đầu bằng ${tienTo} theo danh mục "${tenDanhMuc}"`)
+    }
+  }
+
+  private async layTenDanhMuc(manager: EntityManager, idSanPham: number) {
+    const [dong] = await manager.query<{ ten: string }[]>(
+      `SELECT dm.ten FROM danh_muc dm JOIN san_pham sp ON sp.id_danh_muc = dm.id WHERE sp.id = ?`,
+      [idSanPham]
+    )
+    return dong.ten
   }
 }

@@ -10,6 +10,7 @@ import { TaoSanPhamDTO } from './dto/tao-san-pham.dto';
 import { boGiaTriUndefined } from '../../common/utils/bo-gia-tri-undefined';
 import { CapNhatSanPhamDTO } from './dto/cap-nhat-san-pham.dto';
 import { DanhMuc } from '../danh-muc/entities/danh-muc.entities';
+import { NhaSanXuat } from '../nha-san-xuat/entities/nha-san-xuat.entities';
 
 @Injectable()
 export class SanPhamService {
@@ -72,43 +73,43 @@ export class SanPhamService {
   }
 
   async xoaSanPham(id: number) {
-    const sanPham = await this.sanhPhamRepo.findOneBy({ id })
-    if (!sanPham || sanPham.trangThai === 'da_xoa') {
-      throw new NotFoundException('Không tìm thấy sản phẩm')
-    }
-    if (sanPham.trangThai !== 'ngung_ban') {
-      throw new ConflictException('Chỉ xóa được sản phẩm đã ngừng bán, hãy chuyển sản phẩm sang "ngừng bán" trước')
-    }
+    return this.dataSource.transaction(async (manager) => {
+      const sanPham = await manager.findOne(SanPham, { where: { id }, lock: { mode: 'pessimistic_write' } })
+      if (!sanPham || sanPham.trangThai === 'da_xoa') {
+        throw new NotFoundException('Không tìm thấy sản phẩm')
+      }
+      if (sanPham.trangThai !== 'ngung_ban') {
+        throw new ConflictException('Chỉ xóa được sản phẩm đã ngừng bán, hãy chuyển sản phẩm sang "ngừng bán" trước')
+      }
 
-    const tonKho = (await this.layTonKho([id])).get(id) ?? 0
-    if (tonKho > 0) {
-      throw new ConflictException(`Sản phẩm còn ${tonKho} chiếc trong kho, hãy xuất kho hết trước khi xóa`)
-    }
-    const [{ soDon }] = await this.dataSource.query<{ soDon: string }[]>(
-      `SELECT COUNT(DISTINCT dh.id) AS soDon
-       FROM chi_tiet_don_hang ct
-       JOIN don_hang dh ON dh.id = ct.id_don_hang AND dh.trang_thai IN ('cho_xac_nhan', 'da_xac_nhan', 'dang_giao')
-       WHERE ct.id_san_pham = ?`,
-      [id],
-    )
-    if (Number(soDon) > 0) {
-      throw new ConflictException(`Còn ${soDon} đơn hàng đang xử lý có sản phẩm này, hãy hoàn tất hoặc hủy các đơn đó trước khi xóa`)
-    }
+      const tonKho = await manager.count(ChiTietSanPham, { where: { sanPham: { id }, trangThai: 'trong_kho' } })
+      if (tonKho > 0) {
+        throw new ConflictException(`Sản phẩm còn ${tonKho} chiếc trong kho, hãy xuất kho hết trước khi xóa`)
+      }
+      const [{ soDon }] = await manager.query<{ soDon: string }[]>(
+        `SELECT COUNT(DISTINCT dh.id) AS soDon
+         FROM chi_tiet_don_hang ct
+         JOIN don_hang dh ON dh.id = ct.id_don_hang AND dh.trang_thai IN ('cho_xac_nhan', 'da_xac_nhan', 'dang_giao')
+         WHERE ct.id_san_pham = ?`,
+        [id],
+      )
+      if (Number(soDon) > 0) {
+        throw new ConflictException(`Còn ${soDon} đơn hàng đang xử lý có sản phẩm này, hãy hoàn tất hoặc hủy các đơn đó trước khi xóa`)
+      }
 
-    try {
-      await this.dataSource.transaction(async (manager) => {
+      try {
         await manager.delete(AnhSanPham, { sanPham: { id } })
         await manager.delete(SanPham, { id })
-      })
-      return { kieuXoa: 'xoa_han' as const }
-    } catch (error) {
-      if ((error as { code?: string }).code !== 'ER_ROW_IS_REFERENCED_2') {
-        throw error
+        return { kieuXoa: 'xoa_han' as const }
+      } catch (error) {
+        if ((error as { code?: string }).code !== 'ER_ROW_IS_REFERENCED_2') {
+          throw error
+        }
       }
-    }
 
-    await this.sanhPhamRepo.update(id, { trangThai: 'da_xoa' })
-    return { kieuXoa: 'giu_lich_su' as const }
+      await manager.update(SanPham, id, { trangThai: 'da_xoa' })
+      return { kieuXoa: 'giu_lich_su' as const }
+    })
   }
 
   async timTheoIds(ids: number[]) {
@@ -235,10 +236,11 @@ export class SanPhamService {
     const trang = loc.trang ?? 1
     const soLuong = loc.soLuong ?? 20
 
-    const query = this.sanhPhamRepo.createQueryBuilder('sp').innerJoinAndSelect('sp.danhMuc', 'dm').where("sp.trangThai <> 'da_xoa'")
+    const query = this.sanhPhamRepo.createQueryBuilder('sp').innerJoinAndSelect('sp.danhMuc', 'dm').leftJoinAndSelect('sp.nhaSanXuat', 'nsx').where("sp.trangThai <> 'da_xoa'")
 
     if (loc.trangThai) query.andWhere('sp.trangThai = :trangThai', { trangThai: loc.trangThai })
     if (loc.danhMuc) query.andWhere('dm.id = :danhMuc', { danhMuc: loc.danhMuc })
+    if (loc.idNhaSanXuat) query.andWhere('nsx.id = :idNhaSanXuat', { idNhaSanXuat: loc.idNhaSanXuat })
     if (loc.query) query.andWhere('(sp.ten LIKE :q OR sp.thuongHieu LIKE :q)', { q: `%${loc.query}%` })
     query.orderBy('sp.id', 'DESC')
 
@@ -258,6 +260,7 @@ export class SanPhamService {
         thongSo: sp.thongSo,
         trangThai: sp.trangThai,
         danhMuc: { id: sp.danhMuc.id, ten: sp.danhMuc.ten },
+        nhaSanXuat: sp.nhaSanXuat && { id: sp.nhaSanXuat.id, ten: sp.nhaSanXuat.ten },
         anh: anhTheoSp.get(sp.id) ?? [],
         tonKho: tonTheoSp.get(sp.id) ?? 0,
       })),
@@ -269,7 +272,7 @@ export class SanPhamService {
   }
 
   async timChiTietQuanTri(id: number) {
-    const sanPham = await this.sanhPhamRepo.findOne({ where: { id }, relations: { danhMuc: true } })
+    const sanPham = await this.sanhPhamRepo.findOne({ where: { id }, relations: { danhMuc: true, nhaSanXuat: true } })
 
     if (!sanPham || sanPham.trangThai === 'da_xoa') {
       throw new NotFoundException('Không tìm thấy sản phẩm')
@@ -289,6 +292,7 @@ export class SanPhamService {
       soThangBaoHanh: sanPham.soThangBaoHanh,
       trangThai: sanPham.trangThai,
       danhMuc: { id: sanPham.danhMuc.id, ten: sanPham.danhMuc.ten },
+      nhaSanXuat: sanPham.nhaSanXuat && { id: sanPham.nhaSanXuat.id, ten: sanPham.nhaSanXuat.ten },
       anh: anhTheoSp.get(id) ?? [],
       tonKho: tonTheoSp.get(id) ?? 0,
     }
@@ -300,8 +304,10 @@ export class SanPhamService {
     try {
       const id = await this.dataSource.transaction(async (manager) => {
         await this.kiemTraDanhMucConDung(manager, dto.idDanhMuc)
+        await this.kiemTraNhaSanXuatTonTai(manager, dto.idNhaSanXuat)
         const sanPham = await manager.save(SanPham, {
           danhMuc: { id: dto.idDanhMuc },
+          nhaSanXuat: dto.idNhaSanXuat ? { id: dto.idNhaSanXuat } : null,
           ten: dto.ten,
           thuongHieu: dto.thuongHieu ?? null,
           gia: dto.gia,
@@ -330,8 +336,12 @@ export class SanPhamService {
           throw new NotFoundException('Không tìm thấy sản phẩm')
         }
 
-        const { idDanhMuc, anh, ...thongTin } = boGiaTriUndefined(dto)
+        const { idDanhMuc, idNhaSanXuat, anh, ...thongTin } = boGiaTriUndefined(dto)
         Object.assign(sanPham, thongTin)
+        if (idNhaSanXuat !== undefined) {
+          await this.kiemTraNhaSanXuatTonTai(manager, idNhaSanXuat)
+          sanPham.nhaSanXuat = idNhaSanXuat ? { id: idNhaSanXuat } as NhaSanXuat : null
+        }
         if (idDanhMuc) {
           await this.kiemTraDanhMucConDung(manager, idDanhMuc)
           Object.assign(sanPham, { danhMuc: { id: idDanhMuc } })
@@ -372,6 +382,12 @@ export class SanPhamService {
   private async kiemTraDanhMucConDung(manager: EntityManager, idDanhMuc: number) {
     if (!(await manager.exists(DanhMuc, { where: { id: idDanhMuc, daXoa: false } }))) {
       throw new BadRequestException('Danh mục không tồn tại')
+    }
+  }
+
+  private async kiemTraNhaSanXuatTonTai(manager: EntityManager, idNhaSanXuat?: number | null) {
+    if (idNhaSanXuat && !(await manager.exists(NhaSanXuat, { where: { id: idNhaSanXuat } }))) {
+      throw new BadRequestException('Nhà sản xuất không tồn tại')
     }
   }
 

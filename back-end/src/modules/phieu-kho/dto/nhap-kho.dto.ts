@@ -47,6 +47,11 @@ export class DongNhapKhoDTO {
 
 export class NhapKhoDTO {
     @IsOptional()
+    @IsInt()
+    @Min(1)
+    idNhaSanXuat?: number
+
+    @IsOptional()
     @Transform(chuoiRongThanhNull)
     @IsString()
     @MaxLength(255)

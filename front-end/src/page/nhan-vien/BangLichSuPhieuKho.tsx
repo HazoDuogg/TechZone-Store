@@ -44,6 +44,7 @@ export default function BangLichSuPhieuKho({ loai, ketQua, loi, onDoiTrang }: Pr
                     <td className={td}>
                       <div className="font-bold">{phieu.ma}</div>
                       <div className="text-sm text-muted">{phieu.nhanVien}</div>
+                      {phieu.nhaSanXuat && <div className="text-sm font-semibold text-brand-dark">{phieu.nhaSanXuat}</div>}
                     </td>
                     <td className={td}>
                       {phieu.cacDong.map((dong) => (

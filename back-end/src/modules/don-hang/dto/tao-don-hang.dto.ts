@@ -1,5 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { LaSoDienThoai } from '../../../common/validators/la-so-dien-thoai';
+import { LaDiaChiChiTiet, LaPhuongXa, LaTinhThanh } from '../../../common/validators/la-dia-chi';
 
 export class DonDatHangDTO {
     @IsInt()
@@ -32,15 +34,19 @@ export class DatHangDTO extends TamTinhDTO {
     @MaxLength(100)
     tenNguoiNhan: string
 
-    @Matches(/^[0-9]{9,11}$/, { message: 'Số điện thoại không hợp lệ' })
+    @LaSoDienThoai()
     soDienThoai: string
 
     @IsOptional()
     @IsEmail()
     email?: string
 
-    @IsString()
-    @IsNotEmpty()
-    @MaxLength(255)
-    diaChi: string
+    @LaTinhThanh()
+    tinhThanh: string
+
+    @LaPhuongXa('tinhThanh')
+    phuongXa: string
+
+    @LaDiaChiChiTiet()
+    diaChiChiTiet: string
 }
