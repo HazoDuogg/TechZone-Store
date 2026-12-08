@@ -2,7 +2,7 @@ import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
 import { KiemKeService } from './kiem-ke.service';
 import { KiemKeDTO } from './dto/kiem-ke.dto';
 import { PhanTrangDTO } from '../../common/dto/phan-trang.dto';
-import { ChiNhanVien } from '../../common/decorators/nhan-vien-decorator';
+import { ChiNhanVien } from '../../common/decorators/nhan-vien.decorator';
 import { ViTri } from '../../common/enums/vi-tri.enum';
 import type { YeuCauDaXacThuc } from '../../common/guards/jwt-auth.guard';
 

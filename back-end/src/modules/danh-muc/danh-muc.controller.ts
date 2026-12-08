@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
 import { DanhMucService } from './danh-muc.service';
-import { ChiAdmin } from '../../common/decorators/admin-decorator';
+import { ChiAdmin } from '../../common/decorators/admin.decorator';
 import { TaoDanhMucDTO } from './dto/tao-danh-muc.dto';
 import { CapNhatDanhMucDTO } from './dto/cap-nhat-danh-muc.dto';
 

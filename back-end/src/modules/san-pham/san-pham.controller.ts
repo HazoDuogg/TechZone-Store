@@ -1,8 +1,8 @@
 import { Controller, Get, Post, Body, Patch, Param, Query, ParseIntPipe, Delete } from '@nestjs/common';
 import { SanPhamService } from './san-pham.service';
 import { LocSanPhamDTO } from './dto/loc-san-pham.dto';
-import { ChiAdmin } from '../../common/decorators/admin-decorator';
-import { ChiNhanVien } from '../../common/decorators/nhan-vien-decorator';
+import { ChiAdmin } from '../../common/decorators/admin.decorator';
+import { ChiNhanVien } from '../../common/decorators/nhan-vien.decorator';
 import { ViTri } from '../../common/enums/vi-tri.enum';
 import { LocSanPhamQuanTriDTO } from './dto/loc-san-pham-quan-tri.dto';
 import { TaoSanPhamDTO } from './dto/tao-san-pham.dto';

@@ -3,7 +3,7 @@ import { DonHangQuanLyService } from './don-hang-quan-ly.service';
 import { LocDonHangQuanLyDTO } from './dto/loc-don-hang-quan-ly.dto';
 import { DoiTrangThaiDonDTO } from './dto/doi-trang-thai-don.dto';
 import { DoiSerialDTO } from './dto/doi-serial.dto';
-import { ChiNhanVien } from '../../common/decorators/nhan-vien-decorator';
+import { ChiNhanVien } from '../../common/decorators/nhan-vien.decorator';
 import { ViTri } from '../../common/enums/vi-tri.enum';
 import type { YeuCauDaXacThuc } from '../../common/guards/jwt-auth.guard';
 

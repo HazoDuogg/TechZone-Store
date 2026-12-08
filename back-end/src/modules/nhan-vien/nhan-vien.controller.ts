@@ -1,10 +1,10 @@
 import { Controller, Get, Post, Body, Patch, Param, ParseIntPipe, HttpCode, HttpStatus } from '@nestjs/common';
 import { NhanVienService } from './nhan-vien.service';
 import { TaoNhanVienDTO } from './dto/tao-nhan-vien.dto';
-import { CapNhanNhanVienDTO } from './dto/cap-nhat-nhan-vien.dto';
+import { CapNhatNhanVienDTO } from './dto/cap-nhat-nhan-vien.dto';
 import { DatLaiMatKhauDTO } from './dto/dat-lai-mat-khau.dto';
 import { CapNhatQuyenDTO } from './dto/cap-nhat-quyen.dto';
-import { ChiAdmin } from '../../common/decorators/admin-decorator';
+import { ChiAdmin } from '../../common/decorators/admin.decorator';
 
 @Controller('nhan-vien')
 @ChiAdmin()
@@ -22,7 +22,7 @@ export class NhanVienController {
   }
 
   @Patch(':id')
-  capNhatNhanVien(@Param('id', ParseIntPipe) id: number, @Body() dto: CapNhanNhanVienDTO) {
+  capNhatNhanVien(@Param('id', ParseIntPipe) id: number, @Body() dto: CapNhatNhanVienDTO) {
     return this.nhanVienService.capNhatNhanVien(id, dto)
   }
 

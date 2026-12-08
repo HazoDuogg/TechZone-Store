@@ -4,7 +4,7 @@ import { TiepNhanBaoHanhDTO } from './dto/tiep-nhan-bao-hanh.dto';
 import { CapNhatBaoHanhDTO } from './dto/cap-nhat-bao-hanh.dto';
 import { LocBaoHanhDTO } from './dto/loc-bao-hanh.dto';
 import { TraCuuBaoHanhDTO } from './dto/tra-cuu-bao-hanh.dto';
-import { ChiNhanVien } from '../../common/decorators/nhan-vien-decorator';
+import { ChiNhanVien } from '../../common/decorators/nhan-vien.decorator';
 import { ViTri } from '../../common/enums/vi-tri.enum';
 import type { YeuCauDaXacThuc } from '../../common/guards/jwt-auth.guard';
 

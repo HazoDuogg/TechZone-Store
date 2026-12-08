@@ -2,8 +2,8 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Po
 import { KhachHangService } from './khach-hang.service';
 import { CapNhatHoSoDTO } from './dto/cap-nhat-ho-so.dto';
 import { CapNhatDiaChiDTO, LuuDiaChiDTO } from './dto/dia-chi.dto';
-import { ChiKhachHang } from '../../common/decorators/khach-hang-decorator';
-import { ChiNhanVien } from '../../common/decorators/nhan-vien-decorator';
+import { ChiKhachHang } from '../../common/decorators/khach-hang.decorator';
+import { ChiNhanVien } from '../../common/decorators/nhan-vien.decorator';
 import { ViTri } from '../../common/enums/vi-tri.enum';
 import { LocKhachHangDTO } from './dto/loc-khach-hang.dto';
 import { CapNhatGhiChuDTO } from './dto/cap-nhat-ghi-chu.dto';

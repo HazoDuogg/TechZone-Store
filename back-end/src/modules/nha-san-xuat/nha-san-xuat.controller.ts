@@ -2,8 +2,8 @@ import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post } from 
 import { NhaSanXuatService } from './nha-san-xuat.service';
 import { TaoNhaSanXuatDTO } from './dto/tao-nha-san-xuat.dto';
 import { CapNhatNhaSanXuatDTO } from './dto/cap-nhat-nha-san-xuat.dto';
-import { ChiAdmin } from '../../common/decorators/admin-decorator';
-import { ChiNhanVien } from '../../common/decorators/nhan-vien-decorator';
+import { ChiAdmin } from '../../common/decorators/admin.decorator';
+import { ChiNhanVien } from '../../common/decorators/nhan-vien.decorator';
 import { ViTri } from '../../common/enums/vi-tri.enum';
 
 @Controller('nha-san-xuat')

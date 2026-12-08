@@ -4,7 +4,7 @@ import { JwtTuyChonGuard } from '../../common/guards/jwt-tuy-chon.guard';
 import { DatHangDTO, TamTinhDTO } from './dto/tao-don-hang.dto';
 import type { YeuCauDaXacThuc } from '../../common/guards/jwt-auth.guard';
 import { VaiTro } from '../../common/enums/vai-tro.enum';
-import { ChiKhachHang } from '../../common/decorators/khach-hang-decorator';
+import { ChiKhachHang } from '../../common/decorators/khach-hang.decorator';
 import { LocDonCuaToiDTO } from './dto/loc-don-cua-toi.dto';
 import { TraCuuDonDTO, TraCuuTheoSoDienThoaiDTO } from './dto/tra-cuu-don.dto';
 import { GioiHanTraCuuInterceptor } from './gioi-han-tra-cuu.interceptor';

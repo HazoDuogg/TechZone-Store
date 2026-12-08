@@ -3,7 +3,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { randomBytes } from 'crypto';
 import { unlink } from 'fs/promises';
-import { ChiAdmin } from '../../common/decorators/admin-decorator';
+import { ChiAdmin } from '../../common/decorators/admin.decorator';
 import { laAnh } from '../../common/utils/la-anh';
 
 const THU_MUC_ANH = 'uploads'

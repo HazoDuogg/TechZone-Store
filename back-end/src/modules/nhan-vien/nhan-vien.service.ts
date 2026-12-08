@@ -5,7 +5,7 @@ import { NhanVien } from './entities/nhan-vien.entities';
 import { TaoNhanVienDTO } from './dto/tao-nhan-vien.dto';
 import bcrypt from 'bcrypt'
 import { TaiKhoan } from '../tai-khoan/entities/tai-khoan.entities';
-import { CapNhanNhanVienDTO } from './dto/cap-nhat-nhan-vien.dto';
+import { CapNhatNhanVienDTO } from './dto/cap-nhat-nhan-vien.dto';
 import { boGiaTriUndefined } from '../../common/utils/bo-gia-tri-undefined';
 import { TrangThaiNhanVien } from '../../common/enums/trang-thai-nhan-vien.enum';
 import { TrangThaiTaiKhoan } from '../../common/enums/trang-thai-tai-khoan.enum';
@@ -64,7 +64,7 @@ export class NhanVienService {
     }
   }
 
-  async capNhatNhanVien(id: number, dto: CapNhanNhanVienDTO) {
+  async capNhatNhanVien(id: number, dto: CapNhatNhanVienDTO) {
     try {
       return await this.dataSource.transaction(async (manager) => {
         const nhanVien = await manager.findOne(NhanVien, { where: { id }, relations: { taiKhoan: true } })

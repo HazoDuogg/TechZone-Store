@@ -1,7 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { BaoCaoService } from './bao-cao.service';
 import { LocBaoCaoDTO } from './dto/loc-bao-cao.dto';
-import { ChiAdmin } from '../../common/decorators/admin-decorator';
+import { ChiAdmin } from '../../common/decorators/admin.decorator';
 
 @Controller('bao-cao')
 @ChiAdmin()

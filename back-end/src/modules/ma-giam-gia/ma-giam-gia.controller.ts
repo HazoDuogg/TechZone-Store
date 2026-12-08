@@ -2,7 +2,7 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, HttpCo
 import { MaGiamGiaService } from './ma-giam-gia.service';
 import { TaoMaGiamGiaDTO } from './dto/tao-ma-giam-gia.dto';
 import { CapNhatMaGiamGiaDTO } from './dto/cap-nhat-ma-giam-gia.dto';
-import { ChiAdmin } from '../../common/decorators/admin-decorator';
+import { ChiAdmin } from '../../common/decorators/admin.decorator';
 
 @Controller('ma-giam-gia')
 @ChiAdmin()
