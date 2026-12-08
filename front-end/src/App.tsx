@@ -15,6 +15,7 @@ import DonHang from './page/nguoi-dung/DonHang'
 import TaiKhoanCuaToi from './page/nguoi-dung/TaiKhoanCuaToi'
 import ChiTietDonHang from './page/nguoi-dung/ChiTietDonHang'
 import BuildPC from './page/nguoi-dung/BuildPC'
+import BaoHanhCuaKhach from './page/nguoi-dung/BaoHanhCuaKhach'
 import { QuenMatKhau, DangNhap, DangKy, DatLaiMatKhau } from './page/nguoi-dung/TaiKhoan'
 import DonHangCanXuLy from './page/nhan-vien/DonHangCanXuLy'
 import ChiTietDonHangNhanVien from './page/nhan-vien/ChiTietDonHangNhanVien'
@@ -78,6 +79,7 @@ export default function App() {
           <Route path="don-hang" element={<DonHang />} />
           <Route path="don-hang/:code" element={<ChiTietDonHang />} />
           <Route path="build-pc" element={<BuildPC />} />
+          <Route path="bao-hanh" element={<BaoHanhCuaKhach />} />
           <Route path="dang-nhap" element={<DangNhap />} />
           <Route path="dang-ky" element={<DangKy />} />
           <Route path="quen-mat-khau" element={<QuenMatKhau />} />

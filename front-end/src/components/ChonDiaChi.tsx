@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import OChonTimKiem from './OChonTimKiem'
-import { TruongNhap } from './GiaoDienCoBan'
+import OGoiYDiaChi from './OGoiYDiaChi'
 import { useTaiDuLieu } from '../hooks/useTaiDuLieu'
 import { tachDiaChi } from '../lib/diaChi'
 
@@ -10,8 +10,8 @@ export default function ChonDiaChi({ diaChiBanDau = '' }: { diaChiBanDau?: strin
   const [ban] = useState(() => tachDiaChi(diaChiBanDau))
   const [tinhThanh, setTinhThanh] = useState<string | null>(ban.tinhThanh || null)
   const [phuongXa, setPhuongXa] = useState<string | null>(ban.phuongXa || null)
-  const { duLieu: cacTinhThanh = [] } = useTaiDuLieu<string[]>('/hanh-chinh/tinh-thanh')
-  const { duLieu: cacPhuongXa = [], dangTai: dangTaiPhuongXa } = useTaiDuLieu<string[]>(tinhThanh ? '/hanh-chinh/phuong-xa' : null, { tinhThanh })
+  const { duLieu: cacTinhThanh = [] } = useTaiDuLieu<string[]>('/tra-cuu-dia-chi/tinh-thanh')
+  const { duLieu: cacPhuongXa = [], dangTai: dangTaiPhuongXa } = useTaiDuLieu<string[]>(tinhThanh ? '/tra-cuu-dia-chi/phuong-xa' : null, { tinhThanh })
 
   return (
     <>
@@ -37,16 +37,7 @@ export default function ChonDiaChi({ diaChiBanDau = '' }: { diaChiBanDau?: strin
         value={phuongXa}
         onChange={setPhuongXa}
       />
-      <TruongNhap
-        name="diaChiChiTiet"
-        label="Địa chỉ chi tiết"
-        required
-        maxLength={150}
-        placeholder="Số nhà, tên đường (hoặc thôn, xóm, ấp)"
-        autoComplete="street-address"
-        className="sm:col-span-2"
-        defaultValue={ban.diaChiChiTiet}
-      />
+      <OGoiYDiaChi tinhThanh={tinhThanh} phuongXa={phuongXa} giaTriBanDau={ban.diaChiChiTiet} />
     </>
   )
 }

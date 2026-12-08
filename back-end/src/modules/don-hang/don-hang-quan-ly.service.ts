@@ -96,6 +96,7 @@ export class DonHangQuanLyService {
       soDienThoai: don.soDienThoai,
       email: don.email,
       diaChi: don.diaChi,
+      canhBaoDiaChi: don.canhBaoDiaChi,
       nhanVienXuLy: don.nhanVien?.hoTen ?? null,
       cacDong: don.chiTietDonHang.map((ct) => ({
         idSanPham: ct.sanPham.id,

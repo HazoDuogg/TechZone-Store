@@ -12,6 +12,8 @@ import { HuongXuLyBaoHanh } from '../../common/enums/huong-xu-ly-bao-hanh.enum';
 import { SanPham } from '../san-pham/entities/san-pham.entities';
 import { TrangThaiDonHang } from '../../common/enums/trang-thai-don-hang.enum';
 import { taoMaPhieu } from '../../common/utils/dinh-dang-ma';
+import { TheoDoiBaoHanhDTO } from './dto/theo-doi-bao-hanh.dto';
+import { PhanTrangDTO } from '../../common/dto/phan-trang.dto';
 
 const NHAN_TRANG_THAI: Record<TrangThaiBaoHanh, string> = {
   [TrangThaiBaoHanh.TIEP_NHAN]: 'Tiếp nhận',
@@ -60,15 +62,29 @@ const TU_PHIEU = `
   JOIN chi_tiet_san_pham c ON c.id = bh.id_chi_tiet_san_pham
   JOIN san_pham sp ON sp.id = c.id_san_pham
   LEFT JOIN nha_san_xuat nsx ON nsx.id = sp.id_nha_san_xuat
-  LEFT JOIN chi_tiet_don_hang ct ON ct.id = c.id_chi_tiet_don_hang
+  LEFT JOIN chi_tiet_don_hang ct ON ct.id = bh.id_chi_tiet_don_hang
   LEFT JOIN don_hang dh ON dh.id = ct.id_don_hang
   LEFT JOIN nhan_vien nv ON nv.id = bh.id_nhan_vien
 `
 
+const COT_KHACH_XEM = `
+  bh.id, bh.mo_ta_loi AS moTaLoi, bh.trang_thai AS trangThai, bh.ket_qua AS ketQua, bh.huong_xu_ly AS huongXuLy,
+  bh.ngay_tiep_nhan AS ngayTiepNhan, DATE_FORMAT(bh.ngay_hen_tra, '%Y-%m-%d') AS ngayHenTra, bh.ngay_hoan_thanh AS ngayHoanThanh,
+  c.so_serial AS soSerial, sp.ten AS tenSanPham
+`
+
+const CUA_KHACH = 'WHERE dh.id_khach_hang IN (SELECT id FROM khach_hang WHERE id_tai_khoan = ?)'
+
+const homNay = () => new Date().toLocaleDateString('en-CA')
+
+const kiemTraNgayHenTra = (ngayHenTra: string) => {
+  if (ngayHenTra < homNay()) {
+    throw new BadRequestException('Ngày hẹn trả không được trước hôm nay')
+  }
+}
+
 const CHON_PHIEU = `
-  SELECT bh.id, bh.mo_ta_loi AS moTaLoi, bh.trang_thai AS trangThai, bh.ket_qua AS ketQua, bh.huong_xu_ly AS huongXuLy,
-         bh.ngay_tiep_nhan AS ngayTiepNhan, bh.ngay_hoan_thanh AS ngayHoanThanh,
-         c.so_serial AS soSerial, sp.ten AS tenSanPham,
+  SELECT ${COT_KHACH_XEM},
          dh.ma AS maDon, dh.ten_nguoi_nhan AS tenNguoiNhan, dh.so_dien_thoai AS soDienThoai, nv.ho_ten AS nhanVien,
          nsx.ten AS nhaSanXuat, nsx.so_dien_thoai AS nsxSoDienThoai, nsx.email AS nsxEmail,
          (SELECT COUNT(*) FROM chi_tiet_san_pham x WHERE x.id_san_pham = sp.id AND x.trang_thai = 'trong_kho') AS tonKhoCungLoai
@@ -100,7 +116,11 @@ export class BaoHanhService {
       dieuKien.push('bh.huong_xu_ly = ?')
       thamSo.push(loc.huongXuLy)
     }
-    if (loc.query) {
+    const idTheoMa = loc.query?.match(/^BH-?(\d+)$/i)?.[1]
+    if (idTheoMa) {
+      dieuKien.push('bh.id = ?')
+      thamSo.push(Number(idTheoMa))
+    } else if (loc.query) {
       dieuKien.push('(c.so_serial LIKE ? OR dh.ma LIKE ? OR dh.ten_nguoi_nhan LIKE ? OR dh.so_dien_thoai LIKE ?)')
       thamSo.push(...Array(4).fill(`%${loc.query}%`))
     }
@@ -116,6 +136,30 @@ export class BaoHanhService {
       soLuong,
       tongTrang: Math.ceil(Number(tong) / soLuong),
     }
+  }
+
+  async timCuaToi(idTaiKhoan: number, phanTrang: PhanTrangDTO) {
+    const trang = phanTrang.trang ?? 1
+    const soLuong = phanTrang.soLuong ?? 10
+    const [{ tong }] = await this.dataSource.query<{ tong: string }[]>(`SELECT COUNT(*) AS tong ${TU_PHIEU} ${CUA_KHACH}`, [idTaiKhoan])
+    const dong = await this.dataSource.query<Record<string, unknown>[]>(`SELECT ${COT_KHACH_XEM} ${TU_PHIEU} ${CUA_KHACH} ORDER BY bh.id DESC LIMIT ? OFFSET ?`, [idTaiKhoan, soLuong, (trang - 1) * soLuong])
+
+    return {
+      duLieu: dong.map(thanhPhieu),
+      tong: Number(tong),
+      trang,
+      soLuong,
+      tongTrang: Math.ceil(Number(tong) / soLuong),
+    }
+  }
+
+  async theoDoi(dto: TheoDoiBaoHanhDTO) {
+    const id = Number(dto.ma.slice(3))
+    const [dong] = await this.dataSource.query<Record<string, unknown>[]>(`SELECT ${COT_KHACH_XEM} ${TU_PHIEU} WHERE bh.id = ? AND dh.so_dien_thoai = ?`, [id, dto.soDienThoai])
+    if (!dong) {
+      throw new NotFoundException('Không tìm thấy phiếu bảo hành khớp với số điện thoại này')
+    }
+    return thanhPhieu(dong)
   }
 
   async traCuu(dto: TraCuuBaoHanhDTO) {
@@ -134,6 +178,7 @@ export class BaoHanhService {
   }
 
   async tiepNhan(dto: TiepNhanBaoHanhDTO, idTaiKhoan: number) {
+    kiemTraNgayHenTra(dto.ngayHenTra)
     const nhanVien = await this.layNhanVienXuLy(idTaiKhoan)
 
     const id = await this.dataSource.transaction(async (manager) => {
@@ -148,7 +193,8 @@ export class BaoHanhService {
         throw new ConflictException(danhGia.lyDo)
       }
 
-      const phieu = await manager.save(BaoHanh, { chiTietSanPham: serial, nhanVien, moTaLoi: dto.moTaLoi })
+      const { chiTietDonHang } = await manager.findOneOrFail(ChiTietSanPham, { where: { id: serial.id }, relations: { chiTietDonHang: true } })
+      const phieu = await manager.save(BaoHanh, { chiTietSanPham: serial, chiTietDonHang, nhanVien, moTaLoi: dto.moTaLoi, ngayHenTra: dto.ngayHenTra })
       return phieu.id
     })
     return this.xemMotPhieu(id)
@@ -191,6 +237,11 @@ export class BaoHanhService {
       }
       if (huongXuLy && (dto.huongXuLy || dto.trangThai === TrangThaiBaoHanh.HOAN_TAT)) {
         await this.kiemTraDieuKienDoi(manager, phieu.chiTietSanPham.sanPham, huongXuLy)
+      }
+
+      if (!ketThuc && dto.ngayHenTra && dto.ngayHenTra !== phieu.ngayHenTra) {
+        kiemTraNgayHenTra(dto.ngayHenTra)
+        phieu.ngayHenTra = dto.ngayHenTra
       }
 
       phieu.trangThai = dto.trangThai

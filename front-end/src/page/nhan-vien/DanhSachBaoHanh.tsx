@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { HopThoai, NhanTrangThai, Nut, OChon, TrangTrong, VungNhap } from '../../components/GiaoDienCoBan'
+import { HopThoai, NhanTrangThai, Nut, OChon, TrangTrong, TruongNhap, VungNhap } from '../../components/GiaoDienCoBan'
 import PhanTrang from '../../components/PhanTrang'
 import api from '../../lib/api'
-import { ngayVN } from '../../lib/dinhDang'
+import { homNayISO, ngayVN } from '../../lib/dinhDang'
 import { cx, tableWrap, td, th } from '../../lib/lopCss'
 import { useAuthStore } from '../../auth/auth'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useGuiForm } from '../../hooks/useGuiForm'
 import { useTaiDuLieu } from '../../hooks/useTaiDuLieu'
-import { BUOC_TIEP_BAO_HANH, CAC_TRANG_THAI_BAO_HANH, NHAN_HUONG_XU_LY, NHAN_TRANG_THAI_BAO_HANH, type TrangThaiBaoHanh } from '../../constants'
+import { BUOC_TIEP_BAO_HANH, CAC_TRANG_THAI_BAO_HANH, NHAN_HUONG_XU_LY, NHAN_TRANG_THAI_BAO_HANH, quaHenTra, type TrangThaiBaoHanh } from '../../constants'
 import type { KetQuaPhanTrang, PhieuBaoHanh } from '../../types'
 
 const BO_LOC_TRANG_THAI: { gia: TrangThaiBaoHanh | ''; nhan: string }[] = [
@@ -25,8 +25,15 @@ function HopThoaiCapNhat({ phieu, onDong, onXong }: { phieu: PhieuBaoHanh; onDon
     const form = new FormData(e.currentTarget)
     const trangThai = String(form.get('trangThai'))
     const huongXuLy = String(form.get('huongXuLy'))
+    const ngayHenTra = String(form.get('ngayHenTra'))
     gui(
-      () => api.patch(`/bao-hanh/${phieu.id}`, { trangThai, ketQua: String(form.get('ketQua')), huongXuLy: trangThai !== 'tu_choi' && huongXuLy ? huongXuLy : undefined }),
+      () =>
+        api.patch(`/bao-hanh/${phieu.id}`, {
+          trangThai,
+          ketQua: String(form.get('ketQua')),
+          huongXuLy: trangThai !== 'tu_choi' && huongXuLy ? huongXuLy : undefined,
+          ngayHenTra: ngayHenTra && ngayHenTra !== phieu.ngayHenTra ? ngayHenTra : undefined,
+        }),
       onXong,
     )
   }
@@ -64,9 +71,16 @@ function HopThoaiCapNhat({ phieu, onDong, onXong }: { phieu: PhieuBaoHanh; onDon
           Kho còn {phieu.tonKhoCungLoai} sản phẩm cùng loại.
           {phieu.tonKhoCungLoai === 0 && ' Hàng hỏng nặng thì đổi trả nhà sản xuất, rồi nhập kho hàng mới và chọn "Đổi từ kho" để hoàn tất.'}
         </p>
+        <TruongNhap
+          type="date"
+          name="ngayHenTra"
+          label="Ngày hẹn trả"
+          defaultValue={phieu.ngayHenTra ?? ''}
+          min={quaHenTra(phieu, homNayISO()) ? phieu.ngayHenTra! : homNayISO()}
+        />
         <VungNhap
           name="ketQua"
-          label="Kết quả xử lý / ghi chú"
+          label="Kết quả xử lý / ghi chú (khách hàng xem được)"
           defaultValue={phieu.ketQua ?? ''}
           placeholder="Bắt buộc khi hoàn tất hoặc từ chối (ít nhất 5 ký tự)"
           maxLength={450}
@@ -131,7 +145,7 @@ export default function DanhSachBaoHanh() {
           </button>
         </div>
         <input
-          placeholder="Tìm theo serial, mã đơn, tên, số điện thoại"
+          placeholder="Tìm theo mã phiếu, serial, mã đơn, tên, SĐT"
           aria-label="Tìm phiếu bảo hành"
           value={tuKhoa}
           onChange={(e) => {
@@ -158,6 +172,7 @@ export default function DanhSachBaoHanh() {
                   <th className={th}>Sản phẩm / Serial</th>
                   <th className={th}>Tình trạng báo</th>
                   <th className={th}>Ngày nhận</th>
+                  <th className={th}>Hẹn trả</th>
                   <th className={th}>Trạng thái</th>
                   <th className={th}>
                     <span className="sr-only">Thao tác</span>
@@ -186,6 +201,10 @@ export default function DanhSachBaoHanh() {
                       {phieu.ketQua && <div className="text-sm text-muted">Kết quả: {phieu.ketQua}</div>}
                     </td>
                     <td className={cx(td, 'whitespace-nowrap')}>{ngayVN(phieu.ngayTiepNhan)}</td>
+                    <td className={cx(td, 'whitespace-nowrap')}>
+                      {phieu.ngayHenTra ? ngayVN(phieu.ngayHenTra) : '—'}
+                      {quaHenTra(phieu, homNayISO()) && <div className="text-sm font-semibold text-danger">Quá hẹn</div>}
+                    </td>
                     <td className={td}>
                       <NhanTrangThai status={NHAN_TRANG_THAI_BAO_HANH[phieu.trangThai]} />
                     </td>

@@ -2,9 +2,10 @@ export const tienVND = (n: number) => n.toLocaleString('vi-VN') + ' ₫'
 
 export const ngayVN = (iso: string) => new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
+export const homNayISO = () => new Date().toLocaleDateString('en-CA')
+
 export const boDau = (s: string) =>
-  s
-    .normalize('NFD')
+  s.normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/g, 'd')
     .toLowerCase()

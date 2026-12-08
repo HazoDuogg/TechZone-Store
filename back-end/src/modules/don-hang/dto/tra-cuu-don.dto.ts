@@ -1,18 +1,12 @@
-import { IsOptional } from 'class-validator';
 import { LaSoDienThoai } from '../../../common/validators/la-so-dien-thoai';
 import { LaMaDon } from '../../../common/validators/la-ma-don';
 
 export class TraCuuDonDTO {
     @LaMaDon()
     ma: string
-
-    @IsOptional()
-    @LaSoDienThoai()
-    soDienThoai?: string
 }
 
-export class HuyDonDTO {
-    @IsOptional()
+export class TraCuuTheoSoDienThoaiDTO {
     @LaSoDienThoai()
-    soDienThoai?: string
+    soDienThoai: string
 }

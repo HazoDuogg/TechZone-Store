@@ -116,6 +116,7 @@ CREATE TABLE don_hang (
   so_dien_thoai   VARCHAR(15)  NOT NULL,
   email           VARCHAR(100) NULL,
   dia_chi         VARCHAR(255) NOT NULL,
+  canh_bao_dia_chi BOOLEAN NOT NULL DEFAULT FALSE,
   phi_van_chuyen  DECIMAL(12,0) NOT NULL DEFAULT 0,
   tien_giam       DECIMAL(12,0) NOT NULL DEFAULT 0,
   trang_thai      ENUM('cho_xac_nhan','da_xac_nhan','dang_giao','hoan_tat','da_huy') NOT NULL DEFAULT 'cho_xac_nhan',
@@ -142,7 +143,7 @@ CREATE TABLE chi_tiet_don_hang (
 
 CREATE TABLE phieu_nhap_xuat (
   id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  id_nhan_vien  INT UNSIGNED NOT NULL,
+  id_nhan_vien  INT UNSIGNED NULL,
   id_nha_san_xuat INT UNSIGNED NULL,
   loai          ENUM('nhap','xuat') NOT NULL,
   ngay_lap      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -176,6 +177,7 @@ CREATE TABLE thanh_toan (
   ma_giao_dich     VARCHAR(50) NULL,
   ngay_thanh_toan  DATETIME NULL,
   PRIMARY KEY (id),
+  UNIQUE KEY uq_thanh_toan_don_hang (id_don_hang),
   FOREIGN KEY (id_don_hang) REFERENCES don_hang(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -194,15 +196,18 @@ CREATE TABLE chi_tiet_phieu_kho (
 CREATE TABLE bao_hanh (
   id                    INT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_chi_tiet_san_pham  INT UNSIGNED NOT NULL,
+  id_chi_tiet_don_hang  INT UNSIGNED NULL,
   id_nhan_vien          INT UNSIGNED NULL,
   mo_ta_loi             VARCHAR(500) NOT NULL,
   trang_thai            ENUM('tiep_nhan','dang_xu_ly','hoan_tat','tu_choi') NOT NULL DEFAULT 'tiep_nhan',
   ket_qua               VARCHAR(500) NULL,
   huong_xu_ly           ENUM('sua_chua','doi_tu_kho','doi_tra_nha_san_xuat') NULL,
   ngay_tiep_nhan        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ngay_hen_tra          DATE NULL,
   ngay_hoan_thanh       DATETIME NULL,
   PRIMARY KEY (id),
   FOREIGN KEY (id_chi_tiet_san_pham) REFERENCES chi_tiet_san_pham(id),
+  FOREIGN KEY (id_chi_tiet_don_hang) REFERENCES chi_tiet_don_hang(id),
   FOREIGN KEY (id_nhan_vien) REFERENCES nhan_vien(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -220,7 +225,7 @@ CREATE TABLE ma_dat_lai_mat_khau (
 
 CREATE TABLE phieu_kiem_ke (
   id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  id_nhan_vien  INT UNSIGNED NOT NULL,
+  id_nhan_vien  INT UNSIGNED NULL,
   ngay_lap      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   ghi_chu       VARCHAR(255) NULL,
   PRIMARY KEY (id),

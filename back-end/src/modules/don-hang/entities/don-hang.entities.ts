@@ -38,6 +38,9 @@ export class DonHang {
     @Column({ name: 'dia_chi', type: 'varchar', length: 255 })
     diaChi: string
 
+    @Column({ name: 'canh_bao_dia_chi', type: 'boolean', default: false })
+    canhBaoDiaChi: boolean
+
     @Column({ name: 'phi_van_chuyen', type: 'decimal', precision: 12, scale: 0, default: 0, transformer: decimalTransformer })
     phiVanChuyen: number
 

@@ -8,9 +8,10 @@ import { DonHang } from './entities/don-hang.entities';
 import { ChiTietDonHang } from './entities/chi-tiet-don-hang.entities';
 import { ThanhToan } from './entities/thanh-toan.entities';
 import { MaGiamGiaModule } from '../ma-giam-gia/ma-giam-gia.module';
+import { TraCuuDiaChiModule } from '../tra-cuu-dia-chi/tra-cuu-dia-chi.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([DonHang, ChiTietDonHang, ThanhToan]), MaGiamGiaModule],
+  imports: [TypeOrmModule.forFeature([DonHang, ChiTietDonHang, ThanhToan]), MaGiamGiaModule, TraCuuDiaChiModule],
   controllers: [DonHangController, DonHangQuanLyController],
   providers: [DonHangService, DonHangQuanLyService],
 })

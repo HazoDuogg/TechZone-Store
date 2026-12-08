@@ -7,7 +7,7 @@ export class DongKiemKeDTO {
     idSanPham: number
 
     @IsInt()
-    @Min(0)
+    @Min(0, { message: 'Số lượng thực tế không được âm' })
     @Max(100000)
     tonThucTe: number
 }

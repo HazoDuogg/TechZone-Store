@@ -16,7 +16,7 @@ import { TaiAnhModule } from './modules/tai-anh/tai-anh.module';
 import { BaoCaoModule } from './modules/bao-cao/bao-cao.module';
 import { BuildPcModule } from './modules/build-pc/build-pc.module';
 import { TroLyModule } from './modules/tro-ly/tro-ly.module';
-import { HanhChinhModule } from './modules/hanh-chinh/hanh-chinh.module';
+import { TraCuuDiaChiModule } from './modules/tra-cuu-dia-chi/tra-cuu-dia-chi.module';
 import { NhaSanXuatModule } from './modules/nha-san-xuat/nha-san-xuat.module';
 
 @Module({
@@ -50,7 +50,7 @@ import { NhaSanXuatModule } from './modules/nha-san-xuat/nha-san-xuat.module';
     BaoCaoModule,
     BuildPcModule,
     TroLyModule,
-    HanhChinhModule,
+    TraCuuDiaChiModule,
     NhaSanXuatModule
   ],
 })

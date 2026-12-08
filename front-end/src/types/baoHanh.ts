@@ -1,23 +1,27 @@
 import type { HuongXuLyBaoHanh, TrangThaiBaoHanh } from '../constants'
 
-export type PhieuBaoHanh = {
+export type PhieuBaoHanhKhach = {
   id: number
   ma: string
   soSerial: string
   tenSanPham: string
-  maDon: string | null
-  tenNguoiNhan: string | null
-  soDienThoai: string | null
   moTaLoi: string
   trangThai: TrangThaiBaoHanh
   ketQua: string | null
   huongXuLy: HuongXuLyBaoHanh | null
+  ngayTiepNhan: string
+  ngayHenTra: string | null
+  ngayHoanThanh: string | null
+}
+
+export type PhieuBaoHanh = PhieuBaoHanhKhach & {
+  maDon: string | null
+  tenNguoiNhan: string | null
+  soDienThoai: string | null
   nhaSanXuat: string | null
   nsxSoDienThoai: string | null
   nsxEmail: string | null
   tonKhoCungLoai: number
-  ngayTiepNhan: string
-  ngayHoanThanh: string | null
   nhanVien: string | null
 }
 

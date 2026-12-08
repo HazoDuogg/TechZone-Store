@@ -1,5 +1,5 @@
 import { taoMaDanhMuc, taoMaPhieu } from '../../common/utils/dinh-dang-ma';
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { PhieuNhapXuat } from './entities/phieu-nhap-xuat.entities';
@@ -24,6 +24,8 @@ const NHAN_LY_DO: Record<LyDoXuatKho, string> = {
   [LyDoXuatKho.KHAC]: 'Lý do khác',
 }
 
+export const tenNguoiLap = (nhanVien: NhanVien | null) => nhanVien?.hoTen ?? 'Quản trị viên'
+
 const maPhieu = (loai: LoaiPhieuKho, id: number) => taoMaPhieu(loai === LoaiPhieuKho.NHAP ? 'PN' : 'PX', id)
 
 @Injectable()
@@ -37,7 +39,7 @@ export class PhieuKhoService {
     const trang = loc.trang ?? 1
     const soLuong = loc.soLuong ?? 20
 
-    const query = this.phieuRepo.createQueryBuilder('p').innerJoinAndSelect('p.nhanVien', 'nv').leftJoinAndSelect('p.nhaSanXuat', 'nsx')
+    const query = this.phieuRepo.createQueryBuilder('p').leftJoinAndSelect('p.nhanVien', 'nv').leftJoinAndSelect('p.nhaSanXuat', 'nsx')
     if (loc.loai) query.where('p.loai = :loai', { loai: loc.loai })
     const [dsPhieu, tong] = await query.orderBy('p.id', 'DESC').skip((trang - 1) * soLuong).take(soLuong).getManyAndCount()
 
@@ -72,7 +74,7 @@ export class PhieuKhoService {
           ma: maPhieu(p.loai, p.id),
           loai: p.loai,
           ngayLap: p.ngayLap,
-          nhanVien: p.nhanVien.hoTen,
+          nhanVien: tenNguoiLap(p.nhanVien),
           nhaSanXuat: p.nhaSanXuat?.ten ?? null,
           ghiChu: p.ghiChu,
           tongSoLuong: dongCuaPhieu.reduce((tongSl, d) => tongSl + d.soLuong, 0),
@@ -143,7 +145,7 @@ export class PhieuKhoService {
   }
 
   async nhapKho(dto: NhapKhoDTO, idTaiKhoan: number) {
-    const nhanVien = await this.layNhanVienLapPhieu(idTaiKhoan, 'nhập')
+    const nhanVien = await this.timNhanVienLapPhieu(idTaiKhoan)
     this.kiemTraCacDong(dto)
 
     try {
@@ -178,7 +180,7 @@ export class PhieuKhoService {
           ketQua.push({ idSanPham: sanPham.id, ten: sanPham.ten, soLuong: dong.soLuong, sanPhamMoi: !!dong.sanPhamMoi, cacSerial })
         }
 
-        return { id: phieu.id, ma: maPhieu(LoaiPhieuKho.NHAP, phieu.id), ngayLap: phieu.ngayLap, nhanVien: nhanVien.hoTen, nhaSanXuat: nhaSanXuat?.ten ?? null, ghiChu: phieu.ghiChu, cacDong: ketQua }
+        return { id: phieu.id, ma: maPhieu(LoaiPhieuKho.NHAP, phieu.id), ngayLap: phieu.ngayLap, nhanVien: tenNguoiLap(nhanVien), nhaSanXuat: nhaSanXuat?.ten ?? null, ghiChu: phieu.ghiChu, cacDong: ketQua }
       })
     } catch (error) {
       const loi = error as { code?: string; sqlMessage?: string }
@@ -194,7 +196,7 @@ export class PhieuKhoService {
   }
 
   async xuatKho(dto: XuatKhoDTO, idTaiKhoan: number) {
-    const nhanVien = await this.layNhanVienLapPhieu(idTaiKhoan, 'xuất')
+    const nhanVien = await this.timNhanVienLapPhieu(idTaiKhoan)
     this.kiemTraDongXuat(dto)
 
     return this.dataSource.transaction(async (manager) => {
@@ -220,16 +222,13 @@ export class PhieuKhoService {
         ketQua.push({ idSanPham: sanPham.id, ten: sanPham.ten, soLuong: dong.soLuong, cacSerial: cacSerial.map((serial) => serial.soSerial) })
       }
 
-      return { id: phieu.id, ma: maPhieu(LoaiPhieuKho.XUAT, phieu.id), ngayLap: phieu.ngayLap, nhanVien: nhanVien.hoTen, ghiChu: phieu.ghiChu, cacDong: ketQua }
+      return { id: phieu.id, ma: maPhieu(LoaiPhieuKho.XUAT, phieu.id), ngayLap: phieu.ngayLap, nhanVien: tenNguoiLap(nhanVien), ghiChu: phieu.ghiChu, cacDong: ketQua }
     })
   }
 
-  private async layNhanVienLapPhieu(idTaiKhoan: number, loai: 'nhập' | 'xuất') {
-    const nhanVien = await this.dataSource.getRepository(NhanVien).findOne({ where: { taiKhoan: { id: idTaiKhoan } } })
-    if (!nhanVien) {
-      throw new ForbiddenException(`Chỉ nhân viên kho mới lập được phiếu ${loai}`)
-    }
-    return nhanVien
+  // Quản trị viên không có hồ sơ nhân viên nên phiếu do họ lập để trống người lập
+  private timNhanVienLapPhieu(idTaiKhoan: number) {
+    return this.dataSource.getRepository(NhanVien).findOne({ where: { taiKhoan: { id: idTaiKhoan } } })
   }
 
   private kiemTraDongXuat(dto: XuatKhoDTO) {

@@ -65,7 +65,7 @@ export default function DatHang() {
       <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
         <div className="rise rounded-xl bg-ok/10 p-8 sm:p-10">
           <h1 className="text-3xl font-extrabold tracking-tight">Đặt hàng thành công</h1>
-          <p className="mt-3 text-lg">Cảm ơn bạn. Nhân viên sẽ gọi xác nhận đơn trong vòng 30 phút.</p>
+          <p className="mt-3 text-lg">Cảm ơn bạn. Nhân viên sẽ gọi xác nhận đơn trong vòng 30 phút. Vui lòng giữ máy!!</p>
           <dl className="mt-6 space-y-2 rounded-lg bg-white p-5">
             <div className="flex justify-between">
               <dt className="text-muted">Mã đơn hàng</dt>

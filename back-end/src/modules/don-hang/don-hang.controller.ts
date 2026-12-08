@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards, Req, HttpCode } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, UseGuards, UseInterceptors, Req, HttpCode } from '@nestjs/common';
 import { DonHangService } from './don-hang.service';
 import { JwtTuyChonGuard } from '../../common/guards/jwt-tuy-chon.guard';
 import { DatHangDTO, TamTinhDTO } from './dto/tao-don-hang.dto';
@@ -6,7 +6,8 @@ import type { YeuCauDaXacThuc } from '../../common/guards/jwt-auth.guard';
 import { VaiTro } from '../../common/enums/vai-tro.enum';
 import { ChiKhachHang } from '../../common/decorators/khach-hang-decorator';
 import { LocDonCuaToiDTO } from './dto/loc-don-cua-toi.dto';
-import { HuyDonDTO, TraCuuDonDTO } from './dto/tra-cuu-don.dto';
+import { TraCuuDonDTO, TraCuuTheoSoDienThoaiDTO } from './dto/tra-cuu-don.dto';
+import { GioiHanTraCuuInterceptor } from './gioi-han-tra-cuu.interceptor';
 
 @Controller('don-hang')
 export class DonHangController {
@@ -39,14 +40,24 @@ export class DonHangController {
 
   @Post('tra-cuu')
   @HttpCode(200)
-  traCuu(@Body() dto: TraCuuDonDTO) {
-    return this.donHangService.traCuu(dto)
+  @UseGuards(JwtTuyChonGuard)
+  @UseInterceptors(GioiHanTraCuuInterceptor)
+  traCuu(@Body() dto: TraCuuDonDTO, @Req() yeuCau: YeuCauDaXacThuc) {
+    return this.donHangService.traCuu(dto.ma, yeuCau.user)
+  }
+
+  @Post('tra-cuu/so-dien-thoai')
+  @HttpCode(200)
+  @UseInterceptors(GioiHanTraCuuInterceptor)
+  traCuuTheoSoDienThoai(@Body() dto: TraCuuTheoSoDienThoaiDTO) {
+    return this.donHangService.traCuuTheoSoDienThoai(dto.soDienThoai)
   }
 
   @Post(':ma/huy')
   @HttpCode(200)
   @UseGuards(JwtTuyChonGuard)
-  huyDon(@Param('ma') ma: string, @Body() dto: HuyDonDTO, @Req() yeuCau: YeuCauDaXacThuc) {
-    return this.donHangService.huyDon(ma, dto, yeuCau.user)
+  @UseInterceptors(GioiHanTraCuuInterceptor)
+  huyDon(@Param('ma') ma: string, @Req() yeuCau: YeuCauDaXacThuc) {
+    return this.donHangService.huyDon(ma, yeuCau.user)
   }
 }

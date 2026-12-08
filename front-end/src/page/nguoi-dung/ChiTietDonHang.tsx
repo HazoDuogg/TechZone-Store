@@ -8,24 +8,22 @@ import { useGuiForm } from '../../hooks/useGuiForm'
 import { useTaiDuLieu } from '../../hooks/useTaiDuLieu'
 import type { DonHangChiTiet } from '../../types'
 
-type KetQuaTraCuu = { don: DonHangChiTiet; soDienThoai: string }
-
 export default function ChiTietDonHang() {
   const { code } = useParams()
-  const traCuu = (useLocation().state as { traCuu?: KetQuaTraCuu } | null)?.traCuu
-  const duLieuTraCuu = traCuu?.don.ma === code ? traCuu : undefined
+  const traCuu = (useLocation().state as { traCuu?: { don: DonHangChiTiet } } | null)?.traCuu
+  const donTraCuu = traCuu?.don.ma === code ? traCuu?.don : undefined
   const laKhachHang = useAuthStore((s) => s.user?.vaiTro === 'khach_hang')
   const [donSauHuy, setDonSauHuy] = useState<DonHangChiTiet>()
   const [dangXacNhanHuy, setDangXacNhanHuy] = useState(false)
   const { dangGui, loi, xoaLoi, gui } = useGuiForm()
-  const { duLieu, loi: loiTai } = useTaiDuLieu<DonHangChiTiet>(!duLieuTraCuu && laKhachHang ? `/don-hang/cua-toi/${code}` : null)
-  const don = donSauHuy?.ma === code ? donSauHuy : (duLieuTraCuu?.don ?? duLieu)
+  const { duLieu, loi: loiTai } = useTaiDuLieu<DonHangChiTiet>(!donTraCuu && laKhachHang ? `/don-hang/cua-toi/${code}` : null)
+  const don = donSauHuy?.ma === code ? donSauHuy : (donTraCuu ?? duLieu)
 
-  if (!duLieuTraCuu && !laKhachHang)
+  if (!donTraCuu && !laKhachHang)
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
         <TrangTrong>
-          Hãy tra cứu bằng mã đơn và số điện thoại để xem đơn này.{' '}
+          Hãy tra cứu bằng mã đơn hoặc số điện thoại để xem đơn này.{' '}
           <Link to="/don-hang" className="font-semibold text-brand">
             Tra cứu đơn hàng
           </Link>
@@ -52,7 +50,7 @@ export default function ChiTietDonHang() {
 
   function huyDon() {
     gui(
-      () => api.post<DonHangChiTiet>(`/don-hang/${don!.ma}/huy`, duLieuTraCuu ? { soDienThoai: duLieuTraCuu.soDienThoai } : {}).then((res) => setDonSauHuy(res.data)),
+      () => api.post<DonHangChiTiet>(`/don-hang/${don!.ma}/huy`).then((res) => setDonSauHuy(res.data)),
       () => setDangXacNhanHuy(false),
     )
   }
@@ -78,7 +76,13 @@ export default function ChiTietDonHang() {
           <span className="text-sm text-muted">Chỉ hủy được trong 1 giờ sau khi đặt và khi đơn chưa được xác nhận.</span>
         </div>
       ) : (
-        don.trangThai !== 'da_huy' && <p className="mt-6 text-sm text-muted">Đơn đã được xử lý hoặc đã quá 1 giờ nên không thể tự hủy. Vui lòng liên hệ cửa hàng nếu cần hỗ trợ.</p>
+        don.trangThai !== 'da_huy' && (
+          <p className="mt-6 text-sm text-muted">
+            {don.canDangNhapDeHuy
+              ? 'Đơn này đặt bằng tài khoản. Hãy đăng nhập và hủy trong Lịch sử đơn hàng.'
+              : 'Đơn đã được xử lý hoặc đã quá 1 giờ nên không thể tự hủy. Vui lòng liên hệ cửa hàng nếu cần hỗ trợ.'}
+          </p>
+        )
       )}
 
       {dangXacNhanHuy && (

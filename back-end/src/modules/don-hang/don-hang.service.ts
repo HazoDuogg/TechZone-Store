@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { DonHang } from './entities/don-hang.entities';
-import { DataSource, In } from 'typeorm';
+import { DataSource, In, SelectQueryBuilder } from 'typeorm';
 import { MaGiamGiaService } from '../ma-giam-gia/ma-giam-gia.service';
 import { SanPham } from '../san-pham/entities/san-pham.entities';
 import { ChiTietSanPham } from '../san-pham/entities/chi-tiet-san-pham.entities';
@@ -11,11 +11,11 @@ import { ChiTietDonHang } from './entities/chi-tiet-don-hang.entities';
 import { ThanhToan } from './entities/thanh-toan.entities';
 import { DatHangDTO, TamTinhDTO } from './dto/tao-don-hang.dto';
 import { LocDonCuaToiDTO } from './dto/loc-don-cua-toi.dto';
-import { HuyDonDTO, TraCuuDonDTO } from './dto/tra-cuu-don.dto';
 import { DonHangQuanLyService } from './don-hang-quan-ly.service';
 import { TrangThaiDonHang } from '../../common/enums/trang-thai-don-hang.enum';
 import { VaiTro } from '../../common/enums/vai-tro.enum';
 import type { NguoiDungHienTai } from '../../common/guards/jwt-auth.guard';
+import { BanDoService } from '../tra-cuu-dia-chi/ban-do.service';
 
 const PHI_VAN_CHUYEN = 30_000
 const MIEN_PHI_TU = 5_000_000
@@ -27,11 +27,13 @@ export class DonHangService {
     private readonly dataSource: DataSource,
     private readonly maGiamGiaService: MaGiamGiaService,
     private readonly donHangQuanLyService: DonHangQuanLyService,
+    private readonly banDoService: BanDoService,
   ) { }
 
   async datHang(dto: DatHangDTO, idTaiKhoan?: number) {
     const soLuongTheoSp = this.gopSoLuong(dto.cacDong)
     const ids = [...soLuongTheoSp.keys()]
+    const canhBaoDiaChi = await this.banDoService.laDiaChiDangNgo(dto)
 
     return this.dataSource.transaction(async (manager) => {
       const dsSanPham = await manager.find(SanPham, { where: { id: In(ids), trangThai: 'dang_ban' } })
@@ -71,6 +73,7 @@ export class DonHangService {
         soDienThoai: dto.soDienThoai,
         email: dto.email ?? null,
         diaChi: ghepDiaChi(dto),
+        canhBaoDiaChi,
         phiVanChuyen,
         tienGiam,
       })
@@ -118,24 +121,8 @@ export class DonHangService {
     }
 
     const tong = await taoTruyVan().getCount()
-    const dong = await taoTruyVan()
-      .innerJoin(ChiTietDonHang, 'ct', 'ct.id_don_hang = dh.id')
-      .innerJoin(SanPham, 'sp', 'sp.id = ct.id_san_pham')
-      .select('dh.ma', 'ma')
-      .addSelect('dh.ngay_dat', 'ngayDat')
-      .addSelect('dh.trang_thai', 'trangThai')
-      .addSelect('MIN(sp.ten)', 'tenSanPhamDau')
-      .addSelect('COUNT(ct.id)', 'soDong')
-      .addSelect('SUM(ct.so_luong * ct.don_gia) - dh.tien_giam + dh.phi_van_chuyen', 'tongTien')
-      .groupBy('dh.id')
-      .orderBy('dh.ngay_dat', 'DESC')
-      .addOrderBy('dh.id', 'DESC')
-      .offset((trang - 1) * soLuong)
-      .limit(soLuong)
-      .getRawMany<{ ma: string; ngayDat: Date; trangThai: TrangThaiDonHang; tenSanPhamDau: string; soDong: string; tongTien: string }>()
-
     return {
-      duLieu: dong.map((d) => ({ ...d, soDong: Number(d.soDong), tongTien: Number(d.tongTien) })),
+      duLieu: await this.layTomTatDon(taoTruyVan().offset((trang - 1) * soLuong).limit(soLuong)),
       tong,
       trang,
       soLuong,
@@ -151,26 +138,28 @@ export class DonHangService {
     return this.chiTietChoKhach(ma)
   }
 
-  async traCuu(dto: TraCuuDonDTO) {
-    const query = await this.dataSource.getRepository(DonHang).createQueryBuilder('don')
-    query.where('don.ma = :ma', { ma: dto.ma })
-    if (dto.soDienThoai) {
-      query.andWhere('don.soDienThoai = :soDienThoai', { soDienThoai: dto.soDienThoai })
-    }
-
-    const don = await query.getOne()
+  async traCuu(ma: string, nguoiDung?: NguoiDungHienTai) {
+    const don = await this.timDonKemChu(ma)
     if (!don) {
-      throw new NotFoundException('Không tìm thấy đơn hàng khớp với mã đơn và số điện thoại đã nhập')
+      throw new NotFoundException('Không tìm thấy đơn hàng có mã này')
     }
-    return this.chiTietChoKhach(don.ma)
+    const chiTiet = await this.chiTietChoKhach(ma)
+    const coQuyenHuy = this.coQuyenHuy(don, nguoiDung)
+    return { ...chiTiet, choPhepHuy: chiTiet.choPhepHuy && coQuyenHuy, canDangNhapDeHuy: !coQuyenHuy }
   }
 
-  async huyDon(ma: string, dto: HuyDonDTO, nguoiDung?: NguoiDungHienTai) {
-    const don = await this.dataSource.getRepository(DonHang).findOne({ where: { ma }, relations: { khachHang: { taiKhoan: true } } })
-    const duocPhep = don && (don.khachHang
-      ? nguoiDung?.vaiTro === VaiTro.KHACH_HANG && don.khachHang.taiKhoan.id === nguoiDung.sub
-      : dto.soDienThoai === don.soDienThoai)
-    if (!duocPhep) {
+  async traCuuTheoSoDienThoai(soDienThoai: string) {
+    const cacDon = await this.layTomTatDon(this.dataSource.getRepository(DonHang).createQueryBuilder('dh')
+      .where('dh.so_dien_thoai = :soDienThoai', { soDienThoai }))
+    if (cacDon.length === 0) {
+      throw new NotFoundException('Không có đơn hàng nào đặt bằng số điện thoại này')
+    }
+    return cacDon
+  }
+
+  async huyDon(ma: string, nguoiDung?: NguoiDungHienTai) {
+    const don = await this.timDonKemChu(ma)
+    if (!don || !this.coQuyenHuy(don, nguoiDung)) {
       throw new NotFoundException('Không tìm thấy đơn hàng')
     }
 
@@ -183,6 +172,31 @@ export class DonHangService {
       }
     })
     return this.chiTietChoKhach(ma)
+  }
+
+  private async layTomTatDon(truyVan: SelectQueryBuilder<DonHang>) {
+    const dong = await truyVan
+      .innerJoin(ChiTietDonHang, 'ct', 'ct.id_don_hang = dh.id')
+      .innerJoin(SanPham, 'sp', 'sp.id = ct.id_san_pham')
+      .select('dh.ma', 'ma')
+      .addSelect('dh.ngay_dat', 'ngayDat')
+      .addSelect('dh.trang_thai', 'trangThai')
+      .addSelect('MIN(sp.ten)', 'tenSanPhamDau')
+      .addSelect('COUNT(ct.id)', 'soDong')
+      .addSelect('SUM(ct.so_luong * ct.don_gia) - dh.tien_giam + dh.phi_van_chuyen', 'tongTien')
+      .groupBy('dh.id')
+      .orderBy('dh.ngay_dat', 'DESC')
+      .addOrderBy('dh.id', 'DESC')
+      .getRawMany<{ ma: string; ngayDat: Date; trangThai: TrangThaiDonHang; tenSanPhamDau: string; soDong: string; tongTien: string }>()
+    return dong.map((d) => ({ ...d, soDong: Number(d.soDong), tongTien: Number(d.tongTien) }))
+  }
+
+  private timDonKemChu(ma: string) {
+    return this.dataSource.getRepository(DonHang).findOne({ where: { ma }, relations: { khachHang: { taiKhoan: true } } })
+  }
+
+  private coQuyenHuy(don: DonHang, nguoiDung?: NguoiDungHienTai) {
+    return !don.khachHang || (nguoiDung?.vaiTro === VaiTro.KHACH_HANG && don.khachHang.taiKhoan.id === nguoiDung.sub)
   }
 
   private gopSoLuong(cacDong: TamTinhDTO['cacDong']) {

@@ -14,6 +14,12 @@ const KHOANG_GIA = [
   { nhan: 'Trên 10 triệu', giaTu: 10000000 },
 ]
 
+const SAP_XEP = [
+  { nhan: "Mới nhất", trangThai: "moi" },
+  { nhan: "Giá thấp tới cao", trangThai: "gia-tang" },
+  { nhan: "Giá cao đến thấp", trangThai: "gia-giam" },
+]
+
 export default function DanhSachSanPham() {
   const [thamSo, setThamSo] = useSearchParams()
   const tuKhoa = thamSo.get('query') ?? ''
@@ -21,7 +27,7 @@ export default function DanhSachSanPham() {
   const [thuongHieu, setThuongHieu] = useState('')
   const danhMucDangChon = Number(thamSo.get('danhMuc')) || null
   const chip = (active: boolean) => cx('rounded-md px-3 py-2 text-left text-[15px] font-medium transition-colors', active ? 'bg-brand text-white' : 'bg-surface hover:bg-surface-2')
-
+  const [sapXep, setSapXep] = useState("")
   const khoang = KHOANG_GIA[khoangGia]
   const { duLieu: dsDanhMuc = [] } = useTaiDuLieu<DanhMuc[]>('/danh-muc')
   const { duLieu: dsThuongHieu = [] } = useTaiDuLieu<string[]>('/san-pham/thuong-hieu', { danhMuc: danhMucDangChon ?? undefined })
@@ -32,6 +38,7 @@ export default function DanhSachSanPham() {
     giaTu: khoang.giaTu,
     giaDen: khoang.giaDen,
     query: tuKhoa || undefined,
+    sapXep: sapXep || undefined,
   })
   const dsSanPham = ketQua?.duLieu ?? []
   const tong = ketQua?.tong ?? 0
@@ -108,10 +115,12 @@ export default function DanhSachSanPham() {
 
         <div>
           <div className="mb-4 flex justify-end">
-            <OChon aria-label="Sắp xếp" className="w-52">
-              <option>Mới nhất</option>
-              <option>Giá thấp đến cao</option>
-              <option>Giá cao đến thấp</option>
+            <OChon value={sapXep} onChange={(e) => setSapXep(e.currentTarget.value)} aria-label="Sắp xếp" className="w-52">
+              {SAP_XEP.map((s) => (
+                <option key={s.trangThai} value={s.trangThai}>
+                  {s.nhan}
+                </option>
+              ))}
             </OChon>
           </div>
           {!ketQua && !loi ? (

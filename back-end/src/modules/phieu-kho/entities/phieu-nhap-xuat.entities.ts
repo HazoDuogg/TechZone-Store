@@ -9,9 +9,9 @@ export class PhieuNhapXuat {
     @PrimaryGeneratedColumn({ name: 'id', type: 'int', unsigned: true })
     id: number
 
-    @ManyToOne(() => NhanVien)
+    @ManyToOne(() => NhanVien, { nullable: true })
     @JoinColumn({ name: 'id_nhan_vien' })
-    nhanVien: Relation<NhanVien>
+    nhanVien: Relation<NhanVien> | null
 
     @ManyToOne(() => NhaSanXuat, { nullable: true })
     @JoinColumn({ name: 'id_nha_san_xuat' })

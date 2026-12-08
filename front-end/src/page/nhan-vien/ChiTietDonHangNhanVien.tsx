@@ -145,6 +145,11 @@ export default function ChiTietDonHangNhanVien() {
           </div>
         }
       />
+      {don.canhBaoDiaChi && (
+        <p className="mb-4 rounded-lg border border-warn/30 bg-warn/10 p-4 text-[15px] text-warn">
+          <b>Địa chỉ chưa xác định trên bản đồ.</b> Vui lòng kiểm tra lại với khách trước khi xác nhận đơn.
+        </p>
+      )}
       <NoiDungDonHang don={don} nhanVien />
       {don.cacDong.some((dong) => dong.cacSerial.length > 0) && <CacSerial don={don} onDoi={setSerialDangDoi} />}
       {don.trangThai === 'cho_xac_nhan' && <p className="mt-4 text-sm text-muted">Serial sẽ được gán và tồn kho sẽ giảm khi bạn xác nhận đơn.</p>}

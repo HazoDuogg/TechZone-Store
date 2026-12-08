@@ -9,7 +9,7 @@ export class TaoNhanVienDTO {
     email: string
 
     @IsString()
-    @Length(6, 100)
+    @Length(6, 100, { message: 'Mật khẩu phải từ 6 đến 100 ký tự' })
     password: string
 
     @IsString()

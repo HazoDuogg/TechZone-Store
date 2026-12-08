@@ -38,6 +38,9 @@ export function BoCucCuaHang() {
             <NavLink to="/don-hang" className={navLink}>
               Đơn hàng
             </NavLink>
+            <NavLink to="/bao-hanh" className={navLink}>
+              Bảo hành
+            </NavLink>
           </nav>
           <div className="ml-auto flex items-center gap-2 lg:ml-0">
             <NutGioHang />
@@ -63,6 +66,9 @@ export function BoCucCuaHang() {
               </NavLink>
               <NavLink to="/don-hang" className={navLink}>
                 Đơn hàng
+              </NavLink>
+              <NavLink to="/bao-hanh" className={navLink}>
+                Bảo hành
               </NavLink>
               {!user && (
                 <NavLink to="/dang-nhap" className={navLink}>
@@ -100,6 +106,11 @@ export function BoCucCuaHang() {
               <li>
                 <Link to="/don-hang" className="hover:text-white">
                   Tra cứu đơn hàng
+                </Link>
+              </li>
+              <li>
+                <Link to="/bao-hanh" className="hover:text-white">
+                  Theo dõi bảo hành
                 </Link>
               </li>
             </ul>

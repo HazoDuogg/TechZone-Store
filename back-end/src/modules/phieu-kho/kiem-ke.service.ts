@@ -1,5 +1,5 @@
 import { taoMaPhieu } from '../../common/utils/dinh-dang-ma';
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
 import { PhieuKiemKe } from './entities/phieu-kiem-ke.entities';
@@ -9,6 +9,7 @@ import { ChiTietSanPham } from '../san-pham/entities/chi-tiet-san-pham.entities'
 import { NhanVien } from '../nhan-vien/entities/nhan-vien.entities';
 import { PhanTrangDTO } from '../../common/dto/phan-trang.dto';
 import { KiemKeDTO } from './dto/kiem-ke.dto';
+import { tenNguoiLap } from './phieu-kho.service';
 
 
 const tomTat = (cacDong: { idSanPham: number; ten: string; tonHeThong: number; tonThucTe: number }[]) => {
@@ -33,7 +34,7 @@ export class KiemKeService {
     const soLuong = loc.soLuong ?? 10
 
     const [dsPhieu, tong] = await this.phieuRepo.createQueryBuilder('p')
-      .innerJoinAndSelect('p.nhanVien', 'nv')
+      .leftJoinAndSelect('p.nhanVien', 'nv')
       .orderBy('p.id', 'DESC')
       .skip((trang - 1) * soLuong)
       .take(soLuong)
@@ -58,7 +59,7 @@ export class KiemKeService {
         id: p.id,
         ma: taoMaPhieu('KK', p.id),
         ngayLap: p.ngayLap,
-        nhanVien: p.nhanVien.hoTen,
+        nhanVien: tenNguoiLap(p.nhanVien),
         ghiChu: p.ghiChu,
         ...tomTat(cacDong.filter((d) => d.idPhieu === p.id).map(({ idSanPham, ten, tonHeThong, tonThucTe }) => ({ idSanPham, ten, tonHeThong, tonThucTe }))),
       })),
@@ -71,9 +72,6 @@ export class KiemKeService {
 
   async tao(dto: KiemKeDTO, idTaiKhoan: number) {
     const nhanVien = await this.dataSource.getRepository(NhanVien).findOne({ where: { taiKhoan: { id: idTaiKhoan } } })
-    if (!nhanVien) {
-      throw new ForbiddenException('Chỉ nhân viên kho mới lập được biên bản kiểm kê')
-    }
 
     const ids = dto.cacDong.map((dong) => dong.idSanPham)
     if (new Set(ids).size !== ids.length) {
@@ -100,7 +98,7 @@ export class KiemKeService {
       const cacDong = dto.cacDong.map((dong) => ({ idSanPham: dong.idSanPham, ten: dsSanPham.find((sp) => sp.id === dong.idSanPham)!.ten, tonHeThong: tonHeThong(dong.idSanPham), tonThucTe: dong.tonThucTe }))
       await manager.save(ChiTietKiemKe, cacDong.map((dong) => ({ phieuKiemKe: phieu, sanPham: { id: dong.idSanPham }, tonHeThong: dong.tonHeThong, tonThucTe: dong.tonThucTe })))
 
-      return { id: phieu.id, ma: taoMaPhieu('KK', phieu.id), ngayLap: phieu.ngayLap, nhanVien: nhanVien.hoTen, ghiChu: phieu.ghiChu, ...tomTat(cacDong) }
+      return { id: phieu.id, ma: taoMaPhieu('KK', phieu.id), ngayLap: phieu.ngayLap, nhanVien: tenNguoiLap(nhanVien), ghiChu: phieu.ghiChu, ...tomTat(cacDong) }
     })
   }
 }

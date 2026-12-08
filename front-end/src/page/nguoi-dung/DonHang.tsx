@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Nut, NutLienKet, OChon, TrangTrong, TruongNhap, NhanTrangThai, ThanhTab } from '../../components/GiaoDienCoBan'
 import PhanTrang from '../../components/PhanTrang'
 import api from '../../lib/api'
@@ -11,6 +11,28 @@ import { CAC_TRANG_THAI_DON, NHAN_TRANG_THAI_DON } from '../../constants'
 import type { DonHangChiTiet, DonHangCuaToi, KetQuaPhanTrang } from '../../types'
 
 const CAC_TAB = ['Lịch sử đơn hàng', 'Tra cứu đơn hàng'] as const
+
+type TrangThaiTrang = { cacDon?: DonHangCuaToi[] } | null
+
+const LOP_DONG_DON = 'flex w-full flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-5 text-left transition-colors hover:bg-surface-2'
+
+function TomTatDon({ don }: { don: DonHangCuaToi }) {
+  return (
+    <>
+      <div className="min-w-0">
+        <div className="font-bold">{don.ma}</div>
+        <div className="truncate text-sm text-muted">
+          {ngayGioVN(don.ngayDat)} · {don.tenSanPhamDau}
+          {don.soDong > 1 && ` và ${don.soDong - 1} sản phẩm khác`}
+        </div>
+      </div>
+      <div className="flex items-center gap-4">
+        <NhanTrangThai status={NHAN_TRANG_THAI_DON[don.trangThai]} />
+        <span className="font-bold text-brand">{tienVND(don.tongTien)}</span>
+      </div>
+    </>
+  )
+}
 
 function LichSuDon() {
   const laKhachHang = useAuthStore((s) => s.user?.vaiTro === 'khach_hang')
@@ -73,18 +95,8 @@ function LichSuDon() {
           <ul className="space-y-3">
             {ketQua.duLieu.map((don) => (
               <li key={don.ma}>
-                <Link to={`/don-hang/${don.ma}`} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-5 transition-colors hover:bg-surface-2">
-                  <div className="min-w-0">
-                    <div className="font-bold">{don.ma}</div>
-                    <div className="truncate text-sm text-muted">
-                      {ngayGioVN(don.ngayDat)} · {don.tenSanPhamDau}
-                      {don.soDong > 1 && ` và ${don.soDong - 1} sản phẩm khác`}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <NhanTrangThai status={NHAN_TRANG_THAI_DON[don.trangThai]} />
-                    <span className="font-bold text-brand">{tienVND(don.tongTien)}</span>
-                  </div>
+                <Link to={`/don-hang/${don.ma}`} className={LOP_DONG_DON}>
+                  <TomTatDon don={don} />
                 </Link>
               </li>
             ))}
@@ -98,42 +110,64 @@ function LichSuDon() {
 
 function TraCuuDon() {
   const chuyenTrang = useNavigate()
-  const { dangGui, loi, gui } = useGuiForm()
+  const cacDon = (useLocation().state as TrangThaiTrang)?.cacDon
+  const { dangGui, loi, datLoi, gui } = useGuiForm()
+
+  function xemDon(ma: string) {
+    let don: DonHangChiTiet
+    gui(
+      () => api.post<DonHangChiTiet>('/don-hang/tra-cuu', { ma }).then((res) => (don = res.data)),
+      () => chuyenTrang(`/don-hang/${don.ma}`, { state: { traCuu: { don } } }),
+    )
+  }
 
   function traCuu(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
+    const ma = String(form.get('ma')).trim()
     const soDienThoai = String(form.get('soDienThoai')).trim()
-    let don: DonHangChiTiet
-    if (soDienThoai) {
-      gui(
-        () => api.post<DonHangChiTiet>('/don-hang/tra-cuu', { ma: String(form.get('ma')), soDienThoai }).then((res) => (don = res.data)),
-        () => chuyenTrang(`/don-hang/${don.ma}`, { state: { traCuu: { don, soDienThoai } } }),
-      )
-      return
-    }
+    if (ma) return xemDon(ma)
+    if (!soDienThoai) return datLoi('Hãy nhập mã đơn hàng hoặc số điện thoại')
+
+    chuyenTrang('.', { replace: true, state: null })
+    let ketQua: DonHangCuaToi[]
     gui(
-      () => api.post<DonHangChiTiet>('/don-hang/tra-cuu', { ma: String(form.get('ma')) }).then((res) => (don = res.data)),
-      () => chuyenTrang(`/don-hang/${don.ma}`, { state: { traCuu: { don, soDienThoai } } }),
+      () => api.post<DonHangCuaToi[]>('/don-hang/tra-cuu/so-dien-thoai', { soDienThoai }).then((res) => (ketQua = res.data)),
+      () => chuyenTrang('.', { replace: true, state: { cacDon: ketQua } }),
     )
   }
 
   return (
-    <form onSubmit={traCuu} className="mt-6 max-w-lg space-y-4 rounded-xl bg-surface p-6">
-      <p className="text-muted">Dành cho khách đặt hàng không cần tài khoản. Nhập mã đơn trong tin nhắn xác nhận và số điện thoại đã đặt.</p>
-      {loi && <p className="text-sm font-semibold text-danger">{loi}</p>}
-      <TruongNhap name="ma" label="Mã đơn hàng" placeholder="TZ1A2B3C4D" required />
-      <TruongNhap name="soDienThoai" label="Số điện thoại" placeholder="0901234567" inputMode="tel" />
-      <Nut size="lg" className="w-full" disabled={dangGui}>
-        {dangGui ? 'Đang tra cứu...' : 'Tra cứu'}
-      </Nut>
-    </form>
+    <div className="mt-6">
+      <form onSubmit={traCuu} className="max-w-lg space-y-4 rounded-xl bg-surface p-6">
+        <p className="text-muted">Nhập mã đơn hàng. Nếu quên mã, nhập số điện thoại đã đặt để xem tất cả đơn của số đó.</p>
+        {loi && <p className="text-sm font-semibold text-danger">{loi}</p>}
+        <TruongNhap name="ma" label="Mã đơn hàng" placeholder="TZ1A2B3C4D" />
+        <TruongNhap name="soDienThoai" label="Số điện thoại" placeholder="0901234567" inputMode="tel" />
+        <Nut size="lg" className="w-full" disabled={dangGui}>
+          {dangGui ? 'Đang tra cứu...' : 'Tra cứu'}
+        </Nut>
+      </form>
+
+      {cacDon && (
+        <ul className="mt-6 space-y-3">
+          {cacDon.map((don) => (
+            <li key={don.ma}>
+              <button type="button" disabled={dangGui} onClick={() => xemDon(don.ma)} className={LOP_DONG_DON}>
+                <TomTatDon don={don} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
 export default function DonHang() {
   const laKhachHang = useAuthStore((s) => s.user?.vaiTro === 'khach_hang')
-  const [tab, setTab] = useState<(typeof CAC_TAB)[number]>(laKhachHang ? 'Lịch sử đơn hàng' : 'Tra cứu đơn hàng')
+  const daTraCuu = Boolean((useLocation().state as TrangThaiTrang)?.cacDon)
+  const [tab, setTab] = useState<(typeof CAC_TAB)[number]>(laKhachHang && !daTraCuu ? 'Lịch sử đơn hàng' : 'Tra cứu đơn hàng')
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">

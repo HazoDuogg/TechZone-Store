@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Nhan, Nut, ThanhTab, TruongNhap, VungNhap } from '../../components/GiaoDienCoBan'
 import api from '../../lib/api'
-import { ngayVN } from '../../lib/dinhDang'
+import { homNayISO, ngayVN } from '../../lib/dinhDang'
 import { useAuthStore } from '../../auth/auth'
 import { useGuiForm } from '../../hooks/useGuiForm'
 import type { KetQuaTraCuuBaoHanh, SerialBaoHanh } from '../../types'
@@ -10,13 +10,13 @@ const CAC_CACH_TRA_CUU = ['Theo serial', 'Theo mã đơn hàng'] as const
 
 function DongSerial({
   serial,
-  moTaLoi,
+  thieuThongTin,
   dangGui,
   coTheTiepNhan,
   onTiepNhan,
 }: {
   serial: SerialBaoHanh
-  moTaLoi: string
+  thieuThongTin: boolean
   dangGui: boolean
   coTheTiepNhan: boolean
   onTiepNhan: () => void
@@ -35,7 +35,7 @@ function DongSerial({
       <span className="flex items-center gap-2">
         {serial.duDieuKien ? <Nhan tone="green">Còn bảo hành</Nhan> : <span className="max-w-64 text-right text-sm font-semibold text-danger">{serial.lyDo}</span>}
         {coTheTiepNhan && (
-          <Nut size="sm" disabled={!serial.duDieuKien || moTaLoi.trim().length < 5 || dangGui} onClick={onTiepNhan}>
+          <Nut size="sm" disabled={!serial.duDieuKien || thieuThongTin || dangGui} onClick={onTiepNhan}>
             Tiếp nhận
           </Nut>
         )}
@@ -49,6 +49,7 @@ export default function TraCuuBaoHanh({ onTiepNhanXong }: { onTiepNhanXong: (maP
   const [cach, setCach] = useState<(typeof CAC_CACH_TRA_CUU)[number]>('Theo serial')
   const [ketQua, setKetQua] = useState<KetQuaTraCuuBaoHanh | null>(null)
   const [moTaLoi, setMoTaLoi] = useState('')
+  const [ngayHenTra, setNgayHenTra] = useState('')
   const tra = useGuiForm()
   const nhan = useGuiForm()
 
@@ -57,6 +58,7 @@ export default function TraCuuBaoHanh({ onTiepNhanXong }: { onTiepNhanXong: (maP
     const giaTri = String(new FormData(e.currentTarget).get('giaTri')).trim()
     setKetQua(null)
     setMoTaLoi('')
+    setNgayHenTra('')
     tra.gui(
       () => api.get<KetQuaTraCuuBaoHanh>('/bao-hanh/tra-cuu', { params: cach === 'Theo serial' ? { soSerial: giaTri } : { maDon: giaTri } }).then((res) => setKetQua(res.data)),
       () => nhan.xoaLoi(),
@@ -66,10 +68,11 @@ export default function TraCuuBaoHanh({ onTiepNhanXong }: { onTiepNhanXong: (maP
   function tiepNhan(soSerial: string) {
     let maPhieu = ''
     nhan.gui(
-      () => api.post<{ ma: string }>('/bao-hanh', { soSerial, moTaLoi: moTaLoi.trim() }).then((res) => (maPhieu = res.data.ma)),
+      () => api.post<{ ma: string }>('/bao-hanh', { soSerial, moTaLoi: moTaLoi.trim(), ngayHenTra }).then((res) => (maPhieu = res.data.ma)),
       () => {
         setKetQua(null)
         setMoTaLoi('')
+        setNgayHenTra('')
         onTiepNhanXong(maPhieu)
       },
     )
@@ -114,13 +117,16 @@ export default function TraCuuBaoHanh({ onTiepNhanXong }: { onTiepNhanXong: (maP
               label="Tình trạng khách báo"
               value={moTaLoi}
               onChange={(e) => setMoTaLoi(e.currentTarget.value)}
-              placeholder="Nhập mô tả lỗi (ít nhất 5 ký tự) rồi bấm Tiếp nhận"
+              placeholder="Nhập mô tả lỗi (ít nhất 5 ký tự), chọn ngày hẹn trả rồi bấm Tiếp nhận"
               className="mb-2"
             />
           )}
+          {laNhanVien && (
+            <TruongNhap type="date" label="Ngày hẹn trả" value={ngayHenTra} min={homNayISO()} onChange={(e) => setNgayHenTra(e.currentTarget.value)} className="mb-2 sm:max-w-xs" />
+          )}
           <ul className="divide-y divide-surface-2">
             {ketQua.cacSerial.map((serial) => (
-              <DongSerial key={serial.soSerial} serial={serial} moTaLoi={moTaLoi} dangGui={nhan.dangGui} coTheTiepNhan={laNhanVien} onTiepNhan={() => tiepNhan(serial.soSerial)} />
+              <DongSerial key={serial.soSerial} serial={serial} thieuThongTin={moTaLoi.trim().length < 5 || ngayHenTra < homNayISO()} dangGui={nhan.dangGui} coTheTiepNhan={laNhanVien} onTiepNhan={() => tiepNhan(serial.soSerial)} />
             ))}
           </ul>
           {ketQua.cacSerial[0]?.tenNguoiNhan && (

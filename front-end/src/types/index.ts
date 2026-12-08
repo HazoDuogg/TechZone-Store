@@ -2,7 +2,7 @@ export type { DanhMuc, DanhMucDayDu, NhaSanXuat, SanPham, SanPhamQuanTri, SanPha
 export type { DongDonHang, ThanhToanDon, DonHangChiTiet, DonHangTomTat, DonHangCuaToi } from './donHang'
 export type { KetQuaPhanTrang } from './chung'
 export type { MaGiamGia } from './maGiamGia'
-export type { PhieuBaoHanh, SerialBaoHanh, KetQuaTraCuuBaoHanh } from './baoHanh'
+export type { PhieuBaoHanh, PhieuBaoHanhKhach, SerialBaoHanh, KetQuaTraCuuBaoHanh } from './baoHanh'
 export type { BaoCaoTongQuan } from './baoCao'
 export type { NhanVien, KhachHangTomTat, KhachHangChiTiet, HoSoKhachHang, DiaChiGiaoHang } from './nguoiDung'
 export type { SanPhamKho, DongPhieuKho, PhieuKho, KetQuaPhieuKho, DongKiemKe, BienBanKiemKe, SerialTrongKho, KetQuaSerialTrongKho } from './phieuKho'

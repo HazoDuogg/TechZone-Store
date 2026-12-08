@@ -65,6 +65,9 @@ export default function MenuNguoiDung() {
                 <Link to="/don-hang" role="menuitem" className={mucMenu}>
                   Đơn hàng của tôi
                 </Link>
+                <Link to="/bao-hanh" role="menuitem" className={mucMenu}>
+                  Bảo hành của tôi
+                </Link>
               </>
             )}
             {user.vaiTro === 'nhan_vien' && (
