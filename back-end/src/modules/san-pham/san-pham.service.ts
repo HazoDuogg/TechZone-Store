@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, GoneException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { SanPham } from './entities/san-pham.entities';
-import { DataSource, EntityManager, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Not, Repository } from 'typeorm';
 import { AnhSanPham } from './entities/anh-san-pham.entities';
 import { ChiTietSanPham } from './entities/chi-tiet-san-pham.entities';
 import { LocSanPhamDTO } from './dto/loc-san-pham.dto';
@@ -299,6 +299,15 @@ export class SanPhamService {
     }
   }
 
+  async kiemTraTenSanPhamChuaCo(manager: EntityManager, ten: string, idBoQua?: number) {
+    const trung = await manager.exists(SanPham, {
+      where: { ten: ten.trim(), trangThai: Not('da_xoa'), ...(idBoQua ? { id: Not(idBoQua) } : {}) },
+    })
+    if (trung) {
+      throw new ConflictException(`Đã có sản phẩm tên "${ten.trim()}", hãy chọn sản phẩm có sẵn hoặc đặt tên khác`)
+    }
+  }
+
   async taoSanPham(dto: TaoSanPhamDTO) {
     this.kiemTraMoBan(dto.gia, dto.giaNiemYet, dto.trangThai, dto.anh.length)
 
@@ -306,6 +315,7 @@ export class SanPhamService {
       const id = await this.dataSource.transaction(async (manager) => {
         await this.kiemTraDanhMucConDung(manager, dto.idDanhMuc)
         await this.kiemTraNhaSanXuatTonTai(manager, dto.idNhaSanXuat)
+        await this.kiemTraTenSanPhamChuaCo(manager, dto.ten)
         const sanPham = await manager.save(SanPham, {
           danhMuc: { id: dto.idDanhMuc },
           nhaSanXuat: dto.idNhaSanXuat ? { id: dto.idNhaSanXuat } : null,
@@ -338,6 +348,9 @@ export class SanPhamService {
         }
 
         const { idDanhMuc, idNhaSanXuat, anh, ...thongTin } = boGiaTriUndefined(dto)
+        if (thongTin.ten && thongTin.ten.trim().toLowerCase() !== sanPham.ten.trim().toLowerCase()) {
+          await this.kiemTraTenSanPhamChuaCo(manager, thongTin.ten, id)
+        }
         Object.assign(sanPham, thongTin)
         if (idNhaSanXuat !== undefined) {
           await this.kiemTraNhaSanXuatTonTai(manager, idNhaSanXuat)

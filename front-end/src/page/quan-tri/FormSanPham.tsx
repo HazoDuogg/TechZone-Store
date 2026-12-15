@@ -33,7 +33,7 @@ type Props = {
 function FormSanPham({ chiTiet, cacDanhMuc, onDong, onLuu }: Omit<Props, 'idSanPham'> & { chiTiet?: SanPhamQuanTriChiTiet }) {
   const { dangGui, loi, datLoi, gui } = useGuiForm()
   const [anh, setAnh] = useState<string[]>(() => chiTiet?.anh.map((a) => a.duongDan) ?? [])
-  const { duLieu: cacNhaSanXuat = [] } = useTaiDuLieu<NhaSanXuat[]>('/nha-san-xuat')
+  const { duLieu: cacNhaSanXuat = [], dangTai: dangTaiNhaSanXuat } = useTaiDuLieu<NhaSanXuat[]>('/nha-san-xuat')
 
   function luu(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -67,7 +67,7 @@ function FormSanPham({ chiTiet, cacDanhMuc, onDong, onLuu }: Omit<Props, 'idSanP
       <TruongNhap name="ten" label="Tên sản phẩm" required defaultValue={chiTiet?.ten} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TruongNhap name="thuongHieu" label="Thương hiệu" defaultValue={chiTiet?.thuongHieu ?? ''} />
-        <OChon name="idNhaSanXuat" label="Nhà sản xuất" defaultValue={chiTiet?.nhaSanXuat?.id ?? ''}>
+        <OChon key={String(dangTaiNhaSanXuat)} name="idNhaSanXuat" label="Nhà sản xuất" defaultValue={chiTiet?.nhaSanXuat?.id ?? ''}>
           <option value="">Chưa chọn</option>
           {cacNhaSanXuat.map((nsx) => (
             <option key={nsx.id} value={nsx.id}>

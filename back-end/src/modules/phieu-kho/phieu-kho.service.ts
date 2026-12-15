@@ -1,3 +1,4 @@
+import { SanPhamService } from '../san-pham/san-pham.service';
 import { taoMaDanhMuc, taoMaPhieu } from '../../common/utils/dinh-dang-ma';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -33,6 +34,7 @@ export class PhieuKhoService {
   constructor(
     @InjectRepository(PhieuNhapXuat) private readonly phieuRepo: Repository<PhieuNhapXuat>,
     private readonly dataSource: DataSource,
+    private readonly sanPhamService: SanPhamService,
   ) { }
 
   async timTatCa(loc: LocPhieuKhoDTO) {
@@ -161,6 +163,9 @@ export class PhieuKhoService {
         for (const dong of cacDongTheoThuTu) {
           if (dong.sanPhamMoi && !(await manager.findOne(DanhMuc, { where: { id: dong.sanPhamMoi.idDanhMuc, daXoa: false }, lock: { mode: 'pessimistic_read' } }))) {
             throw new BadRequestException('Danh mục không tồn tại')
+          }
+          if (dong.sanPhamMoi) {
+            await this.sanPhamService.kiemTraTenSanPhamChuaCo(manager, dong.sanPhamMoi.ten)
           }
           const sanPham = dong.sanPhamMoi
             ? await manager.save(SanPham, { danhMuc: { id: dong.sanPhamMoi.idDanhMuc }, ten: dong.sanPhamMoi.ten, thuongHieu: dong.sanPhamMoi.thuongHieu ?? null, gia: 0, trangThai: 'cho_bo_sung', nhaSanXuat })

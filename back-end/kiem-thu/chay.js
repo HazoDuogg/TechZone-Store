@@ -589,9 +589,13 @@ async function main() {
       return mota(a) + '; sau khi bổ sung khách xem được'
     })
     await kb('Xóa sản phẩm đang bán', 'Bị từ chối (409)', async () => mota(mong(await goi('DELETE', '/san-pham/' + spNhieu[0].id, { token: admin }), 409)))
-    await kb('Xóa danh mục đang có sản phẩm và tạo danh mục trùng tên', 'Bị từ chối (409)', async () => {
+    await kb('Xóa danh mục đang có sản phẩm và tạo danh mục trùng tên', 'Bị từ chối (409); tên nhà sản xuất và sản phẩm trùng cũng bị từ chối', async () => {
       const a = mong(await goi('DELETE', '/danh-muc/' + spKho.danhMuc.id, { token: admin }), 409)
       const b = mong(await goi('POST', '/danh-muc', { token: admin, body: { ten: spKho.danhMuc.ten } }), 409)
+      const [nsx] = await sql('SELECT ten FROM nha_san_xuat LIMIT 1')
+      mong(await goi('POST', '/nha-san-xuat', { token: admin, body: { ten: nsx.ten.toUpperCase() } }), 409)
+      mong(await nhapKho([{ sanPhamMoi: { ten: spNhieu[0].ten.toUpperCase(), idDanhMuc: spKho.danhMuc.id }, soLuong: 1 }]), 409)
+      mong(await goi('PATCH', '/san-pham/' + spMoi, { token: admin, body: { ten: spNhieu[0].ten } }), 409)
       return `${mota(a)}; ${mota(b)}`
     })
     await kb('Xóa nhà sản xuất đang được dùng', 'Bị từ chối (409)', async () => {
