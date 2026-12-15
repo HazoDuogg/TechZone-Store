@@ -15,7 +15,7 @@ import { DonHangQuanLyService } from './don-hang-quan-ly.service';
 import { TrangThaiDonHang } from '../../common/enums/trang-thai-don-hang.enum';
 import { VaiTro } from '../../common/enums/vai-tro.enum';
 import type { NguoiDungHienTai } from '../../common/guards/jwt-auth.guard';
-import { BanDoService } from '../tra-cuu-dia-chi/ban-do.service';
+import { BanDoService, THONG_BAO_KHONG_CO_TREN_BAN_DO } from '../tra-cuu-dia-chi/ban-do.service';
 
 const PHI_VAN_CHUYEN = 30_000
 const MIEN_PHI_TU = 5_000_000
@@ -33,7 +33,9 @@ export class DonHangService {
   async datHang(dto: DatHangDTO, idTaiKhoan?: number) {
     const soLuongTheoSp = this.gopSoLuong(dto.cacDong)
     const ids = [...soLuongTheoSp.keys()]
-    const canhBaoDiaChi = await this.banDoService.laDiaChiDangNgo(dto)
+    if (await this.banDoService.khongCoTrenBanDo(dto)) {
+      throw new BadRequestException(THONG_BAO_KHONG_CO_TREN_BAN_DO)
+    }
 
     return this.dataSource.transaction(async (manager) => {
       const dsSanPham = await manager.find(SanPham, { where: { id: In(ids), trangThai: 'dang_ban' } })
@@ -73,7 +75,6 @@ export class DonHangService {
         soDienThoai: dto.soDienThoai,
         email: dto.email ?? null,
         diaChi: ghepDiaChi(dto),
-        canhBaoDiaChi,
         phiVanChuyen,
         tienGiam,
       })

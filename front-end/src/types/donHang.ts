@@ -23,7 +23,6 @@ export type DonHangChiTiet = {
   soDienThoai: string
   email: string | null
   diaChi: string
-  canhBaoDiaChi: boolean
   nhanVienXuLy: string | null
   cacDong: DongDonHang[]
   tamTinh: number

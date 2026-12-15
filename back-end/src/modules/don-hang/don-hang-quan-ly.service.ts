@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository, SelectQueryBuilder } from 'typeorm';
 import { DonHang } from './entities/don-hang.entities';
@@ -9,6 +9,9 @@ import { NhanVien } from '../nhan-vien/entities/nhan-vien.entities';
 import { TrangThaiDonHang } from '../../common/enums/trang-thai-don-hang.enum';
 import { LocDonHangQuanLyDTO } from './dto/loc-don-hang-quan-ly.dto';
 import { DoiSerialDTO } from './dto/doi-serial.dto';
+import { SuaGiaoHangDTO } from './dto/sua-giao-hang.dto';
+import { BanDoService, THONG_BAO_KHONG_CO_TREN_BAN_DO } from '../tra-cuu-dia-chi/ban-do.service';
+import { ghepDiaChi } from '../../common/utils/dinh-dang-dia-chi';
 
 const NHAN_TRANG_THAI: Record<TrangThaiDonHang, string> = {
   [TrangThaiDonHang.CHO_XAC_NHAN]: 'Chờ xác nhận',
@@ -31,6 +34,7 @@ export class DonHangQuanLyService {
   constructor(
     @InjectRepository(DonHang) private readonly donHangRepo: Repository<DonHang>,
     private readonly dataSource: DataSource,
+    private readonly banDoService: BanDoService,
   ) { }
 
   async timTatQuanLy(loc: LocDonHangQuanLyDTO) {
@@ -96,7 +100,6 @@ export class DonHangQuanLyService {
       soDienThoai: don.soDienThoai,
       email: don.email,
       diaChi: don.diaChi,
-      canhBaoDiaChi: don.canhBaoDiaChi,
       nhanVienXuLy: don.nhanVien?.hoTen ?? null,
       cacDong: don.chiTietDonHang.map((ct) => ({
         idSanPham: ct.sanPham.id,
@@ -146,14 +149,36 @@ export class DonHangQuanLyService {
     return this.xemChiTiet(ma)
   }
 
+  async suaGiaoHang(ma: string, dto: SuaGiaoHangDTO) {
+    if (await this.banDoService.khongCoTrenBanDo(dto)) {
+      throw new BadRequestException(THONG_BAO_KHONG_CO_TREN_BAN_DO)
+    }
+
+    await this.dataSource.transaction(async (manager) => {
+      const don = await manager.findOne(DonHang, { where: { ma }, lock: { mode: 'pessimistic_write' } })
+      if (!don) {
+        throw new NotFoundException('Không tìm thấy đơn hàng')
+      }
+      if (don.trangThai !== TrangThaiDonHang.CHO_XAC_NHAN && don.trangThai !== TrangThaiDonHang.DA_XAC_NHAN) {
+        throw new ConflictException('Chỉ sửa được thông tin giao hàng khi đơn chưa giao')
+      }
+
+      don.tenNguoiNhan = dto.tenNguoiNhan
+      don.soDienThoai = dto.soDienThoai
+      don.diaChi = ghepDiaChi(dto)
+      await manager.save(don)
+    })
+    return this.xemChiTiet(ma)
+  }
+
   async doiSerial(ma: string, dto: DoiSerialDTO) {
     await this.dataSource.transaction(async (manager) => {
       const don = await manager.findOne(DonHang, { where: { ma }, lock: { mode: 'pessimistic_write' } })
       if (!don) {
         throw new NotFoundException('Không tìm thấy đơn hàng')
       }
-      if (don.trangThai !== TrangThaiDonHang.DA_XAC_NHAN && don.trangThai !== TrangThaiDonHang.DANG_GIAO) {
-        throw new ConflictException('Chỉ đổi được serial khi đơn đã xác nhận hoặc đang giao')
+      if (don.trangThai !== TrangThaiDonHang.DA_XAC_NHAN) {
+        throw new ConflictException('Chỉ đổi được serial khi đơn đã xác nhận và chưa giao hàng')
       }
 
       const cu = await manager.createQueryBuilder(ChiTietSanPham, 'c')

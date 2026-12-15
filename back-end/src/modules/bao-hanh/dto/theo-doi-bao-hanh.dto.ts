@@ -1,12 +1,14 @@
 import { Transform } from 'class-transformer';
-import { Matches } from 'class-validator';
+import { IsOptional, Matches } from 'class-validator';
 import { LaSoDienThoai } from '../../../common/validators/la-so-dien-thoai';
 
 export class TheoDoiBaoHanhDTO {
-    @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
+    @IsOptional()
+    @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() || undefined : value))
     @Matches(/^BH-\d{4,10}$/, { message: 'Mã phiếu phải có dạng BH-0001' })
-    ma: string
+    ma?: string
 
+    @IsOptional()
     @LaSoDienThoai()
-    soDienThoai: string
+    soDienThoai?: string
 }

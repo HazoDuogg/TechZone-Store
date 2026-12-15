@@ -3,9 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { ghepDiaChi } from '../../common/utils/dinh-dang-dia-chi';
 import { GoiYDiaChiDTO } from './dto/goi-y-dia-chi.dto';
 
-const DIA_CHI_GOI_Y = 'https://maps.vietmap.vn/api/autocomplete/v4'
+const DIA_CHI_MAC_DINH = 'https://maps.vietmap.vn'
 const THOI_GIAN_CHO_MS = 5_000
 const SO_GOI_Y_TOI_DA = 5
+
+export const THONG_BAO_KHONG_CO_TREN_BAN_DO = 'Địa chỉ không tìm thấy trên bản đồ, hãy chọn một địa chỉ trong gợi ý hoặc kiểm tra lại'
 
 type KetQuaVietMap = { name: string; boundaries: { full_name: string }[] }
 
@@ -40,7 +42,7 @@ export class BanDoService {
         }
     }
 
-    async laDiaChiDangNgo({ diaChiChiTiet, phuongXa, tinhThanh }: { diaChiChiTiet: string; phuongXa: string; tinhThanh: string }) {
+    async khongCoTrenBanDo({ diaChiChiTiet, phuongXa, tinhThanh }: { diaChiChiTiet: string; phuongXa: string; tinhThanh: string }) {
         try {
             const { timThay } = await this.goiYDiaChi({ tuKhoa: diaChiChiTiet, phuongXa, tinhThanh })
             return !timThay
@@ -53,9 +55,10 @@ export class BanDoService {
         const khoa = this.config.get<string>('VIETMAP_API_KEY')
         if (!khoa) throw new ServiceUnavailableException('Dịch vụ bản đồ chưa được cấu hình')
 
+        const diaChi = this.config.get<string>('VIETMAP_BASE_URL') || DIA_CHI_MAC_DINH
         const thamSo = new URLSearchParams({ apikey: khoa, text, display_type: '1', layers: 'ADDRESS,STREET' })
         try {
-            const phanHoi = await fetch(`${DIA_CHI_GOI_Y}?${thamSo}`, { signal: AbortSignal.timeout(THOI_GIAN_CHO_MS) })
+            const phanHoi = await fetch(`${diaChi}/api/autocomplete/v4?${thamSo}`, { signal: AbortSignal.timeout(THOI_GIAN_CHO_MS) })
             if (!phanHoi.ok) throw new Error(`VietMap trả ${phanHoi.status}`)
             return await phanHoi.json() as KetQuaVietMap[]
         } catch (loi) {

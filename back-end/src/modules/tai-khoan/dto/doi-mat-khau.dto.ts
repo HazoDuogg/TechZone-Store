@@ -2,7 +2,7 @@ import { IsString, Length } from 'class-validator';
 
 export class DoiMatKhauDTO {
     @IsString()
-    @Length(1, 100)
+    @Length(1, 100, { message: 'Vui lòng nhập mật khẩu hiện tại' })
     matKhauHienTai: string
 
     @IsString()

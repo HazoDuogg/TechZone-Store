@@ -6,7 +6,7 @@ import { tachDiaChi } from '../lib/diaChi'
 
 const thanhLuaChon = (cacTen: string[]) => cacTen.map((ten) => ({ value: ten, label: ten }))
 
-export default function ChonDiaChi({ diaChiBanDau = '' }: { diaChiBanDau?: string }) {
+export default function ChonDiaChi({ diaChiBanDau = '', onKiemTra }: { diaChiBanDau?: string; onKiemTra?: (choPhepDat: boolean) => void }) {
   const [ban] = useState(() => tachDiaChi(diaChiBanDau))
   const [tinhThanh, setTinhThanh] = useState<string | null>(ban.tinhThanh || null)
   const [phuongXa, setPhuongXa] = useState<string | null>(ban.phuongXa || null)
@@ -37,7 +37,7 @@ export default function ChonDiaChi({ diaChiBanDau = '' }: { diaChiBanDau?: strin
         value={phuongXa}
         onChange={setPhuongXa}
       />
-      <OGoiYDiaChi tinhThanh={tinhThanh} phuongXa={phuongXa} giaTriBanDau={ban.diaChiChiTiet} />
+      <OGoiYDiaChi tinhThanh={tinhThanh} phuongXa={phuongXa} giaTriBanDau={ban.diaChiChiTiet} onKiemTra={onKiemTra} />
     </>
   )
 }

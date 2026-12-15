@@ -6,6 +6,7 @@ import { XuatKhoDTO } from './dto/xuat-kho.dto';
 import { LocSerialDTO } from './dto/loc-serial.dto';
 import { ChiNhanVien } from '../../common/decorators/nhan-vien.decorator';
 import { ViTri } from '../../common/enums/vi-tri.enum';
+import { CanViTri } from '../../common/decorators/vai-tro.decorator';
 import type { YeuCauDaXacThuc } from '../../common/guards/jwt-auth.guard';
 
 @Controller('phieu-kho')
@@ -24,6 +25,7 @@ export class PhieuKhoController {
   }
 
   @Get('san-pham/:id/serial')
+  @CanViTri([ViTri.KHO, ViTri.BAN_HANG])
   timSerialTrongKho(@Param('id', ParseIntPipe) id: number, @Query() loc: LocSerialDTO) {
     return this.phieuKhoService.timSerialTrongKho(id, loc)
   }

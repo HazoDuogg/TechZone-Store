@@ -27,6 +27,7 @@ export default function DatHang() {
   const [ketQua, setKetQua] = useState<KetQuaDatHang | null>(null)
   const [loi, setLoi] = useState<string | null>(null)
   const [dangGui, setDangGui] = useState(false)
+  const [diaChiHopLe, setDiaChiHopLe] = useState(false)
   const [maGiamGia, setMaGiamGia] = useState('')
   useDongBoGioHang()
   const [idDiaChiChon, setIdDiaChiChon] = useState<number | null>()
@@ -152,7 +153,7 @@ export default function DatHang() {
                 defaultValue={diaChiChon?.soDienThoai ?? user?.soDienThoai ?? ''}
               />
               <TruongNhap name="email" label="Email (không bắt buộc)" type="email" autoComplete="email" className="sm:col-span-2" defaultValue={user?.email ?? ''} />
-              <ChonDiaChi key={'dc' + khoaThongTin} diaChiBanDau={diaChiChon?.diaChi} />
+              <ChonDiaChi key={'dc' + khoaThongTin} diaChiBanDau={diaChiChon?.diaChi} onKiemTra={setDiaChiHopLe} />
               <TruongNhap
                 name="maGiamGia"
                 label="Mã giảm giá (không bắt buộc)"
@@ -178,7 +179,7 @@ export default function DatHang() {
         <TomTatDonHang
           maGiamGia={maGiamGia}
           cta={
-            <Nut size="lg" className="w-full" disabled={dangGui || coHetHang}>
+            <Nut size="lg" className="w-full" disabled={dangGui || coHetHang || !diaChiHopLe}>
               {dangGui ? 'Đang đặt hàng...' : coHetHang ? 'Có sản phẩm hết hàng' : 'Xác nhận đặt hàng'}
             </Nut>
           }

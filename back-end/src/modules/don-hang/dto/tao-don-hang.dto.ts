@@ -30,7 +30,7 @@ export class TamTinhDTO {
 
 export class DatHangDTO extends TamTinhDTO {
     @IsString()
-    @IsNotEmpty()
+    @IsNotEmpty({ message: 'Vui lòng nhập tên người nhận' })
     @MaxLength(100)
     tenNguoiNhan: string
 
@@ -38,7 +38,7 @@ export class DatHangDTO extends TamTinhDTO {
     soDienThoai: string
 
     @IsOptional()
-    @IsEmail()
+    @IsEmail({}, { message: 'Email không đúng định dạng' })
     email?: string
 
     @LaTinhThanh()

@@ -154,12 +154,26 @@ export class BaoHanhService {
   }
 
   async theoDoi(dto: TheoDoiBaoHanhDTO) {
-    const id = Number(dto.ma.slice(3))
-    const [dong] = await this.dataSource.query<Record<string, unknown>[]>(`SELECT ${COT_KHACH_XEM} ${TU_PHIEU} WHERE bh.id = ? AND dh.so_dien_thoai = ?`, [id, dto.soDienThoai])
-    if (!dong) {
-      throw new NotFoundException('Không tìm thấy phiếu bảo hành khớp với số điện thoại này')
+    if (!dto.ma && !dto.soDienThoai) {
+      throw new BadRequestException('Hãy nhập mã phiếu bảo hành hoặc số điện thoại')
     }
-    return thanhPhieu(dong)
+
+    const dieuKien: string[] = []
+    const thamSo: (string | number)[] = []
+    if (dto.ma) {
+      dieuKien.push('bh.id = ?')
+      thamSo.push(Number(dto.ma.slice(3)))
+    }
+    if (dto.soDienThoai) {
+      dieuKien.push('dh.so_dien_thoai = ?')
+      thamSo.push(dto.soDienThoai)
+    }
+
+    const cacDong = await this.dataSource.query<Record<string, unknown>[]>(`SELECT ${COT_KHACH_XEM} ${TU_PHIEU} WHERE ${dieuKien.join(' AND ')} ORDER BY bh.id DESC`, thamSo)
+    if (cacDong.length === 0) {
+      throw new NotFoundException('Không tìm thấy phiếu bảo hành')
+    }
+    return cacDong.map((dong) => thanhPhieu(dong))
   }
 
   async traCuu(dto: TraCuuBaoHanhDTO) {

@@ -14,6 +14,7 @@ const SO_DIA_CHI_TOI_DA = 10
 function HopThoaiDiaChi({ diaChi, onDong, onXong }: { diaChi: DiaChiGiaoHang | null; onDong: () => void; onXong: () => void }) {
   const user = useAuthStore((s) => s.user)
   const { dangGui, loi, gui } = useGuiForm()
+  const [diaChiHopLe, setDiaChiHopLe] = useState(false)
 
   function luu(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -35,7 +36,7 @@ function HopThoaiDiaChi({ diaChi, onDong, onXong }: { diaChi: DiaChiGiaoHang | n
         {loi && <p className="text-sm font-semibold text-danger">{loi}</p>}
         <TruongNhap name="tenNguoiNhan" label="Tên người nhận" defaultValue={diaChi?.tenNguoiNhan ?? user?.hoTen ?? ''} required autoFocus />
         <TruongNhap name="soDienThoai" label="Số điện thoại" defaultValue={diaChi?.soDienThoai ?? user?.soDienThoai ?? ''} required inputMode="tel" placeholder="0912345678" />
-        <ChonDiaChi diaChiBanDau={diaChi?.diaChi} />
+        <ChonDiaChi diaChiBanDau={diaChi?.diaChi} onKiemTra={setDiaChiHopLe} />
         {!diaChi?.macDinh && (
           <label className="flex items-center gap-2 text-[15px]">
             <input type="checkbox" name="macDinh" className="size-4 accent-brand" />
@@ -46,7 +47,7 @@ function HopThoaiDiaChi({ diaChi, onDong, onXong }: { diaChi: DiaChiGiaoHang | n
           <Nut type="button" variant="soft" onClick={onDong}>
             Hủy
           </Nut>
-          <Nut disabled={dangGui}>{dangGui ? 'Đang lưu...' : 'Lưu địa chỉ'}</Nut>
+          <Nut disabled={dangGui || !diaChiHopLe}>{dangGui ? 'Đang lưu...' : 'Lưu địa chỉ'}</Nut>
         </div>
       </form>
     </HopThoai>

@@ -96,15 +96,19 @@ function PhieuCuaToi() {
 }
 
 function TraCuuPhieu() {
-  const [phieu, setPhieu] = useState<PhieuBaoHanhKhach | null>(null)
-  const { dangGui, loi, gui } = useGuiForm()
+  const [cacPhieu, setCacPhieu] = useState<PhieuBaoHanhKhach[]>([])
+  const { dangGui, loi, datLoi, gui } = useGuiForm()
 
   function traCuu(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
-    setPhieu(null)
+    const ma = String(form.get('ma')).trim()
+    const soDienThoai = String(form.get('soDienThoai')).trim()
+    setCacPhieu([])
+    if (!ma && !soDienThoai) return datLoi('Hãy nhập mã phiếu bảo hành hoặc số điện thoại')
+
     gui(
-      () => api.post<PhieuBaoHanhKhach>('/bao-hanh/theo-doi', { ma: String(form.get('ma')), soDienThoai: String(form.get('soDienThoai')).trim() }).then((res) => setPhieu(res.data)),
+      () => api.post<PhieuBaoHanhKhach[]>('/bao-hanh/theo-doi', { ma: ma || undefined, soDienThoai: ma ? undefined : soDienThoai }).then((res) => setCacPhieu(res.data)),
       () => {},
     )
   }
@@ -112,17 +116,19 @@ function TraCuuPhieu() {
   return (
     <>
       <form onSubmit={traCuu} className="max-w-lg space-y-4 rounded-xl bg-surface p-6">
-        <p className="text-muted">Nhập mã phiếu được cấp khi gửi bảo hành và số điện thoại đã đặt hàng.</p>
+        <p className="text-muted">Nhập mã phiếu được cấp khi gửi bảo hành. Nếu quên mã, nhập số điện thoại đã đặt hàng để xem tất cả phiếu của số đó.</p>
         {loi && <p className="text-sm font-semibold text-danger">{loi}</p>}
-        <TruongNhap name="ma" label="Mã phiếu bảo hành" placeholder="BH-0001" required />
-        <TruongNhap name="soDienThoai" label="Số điện thoại" placeholder="0901234567" inputMode="tel" required />
+        <TruongNhap name="ma" label="Mã phiếu bảo hành" placeholder="BH-0001" />
+        <TruongNhap name="soDienThoai" label="Số điện thoại" placeholder="0901234567" inputMode="tel" />
         <Nut size="lg" className="w-full" disabled={dangGui}>
           {dangGui ? 'Đang tra cứu...' : 'Tra cứu'}
         </Nut>
       </form>
-      {phieu && (
-        <div className="rise mt-4">
-          <ThePhieu phieu={phieu} />
+      {cacPhieu.length > 0 && (
+        <div className="rise mt-4 space-y-3">
+          {cacPhieu.map((phieu) => (
+            <ThePhieu key={phieu.id} phieu={phieu} />
+          ))}
         </div>
       )}
     </>

@@ -2,7 +2,7 @@ import { IsEmail, IsNotEmpty, IsString, Length } from "class-validator";
 import { LaSoDienThoai } from '../../../common/validators/la-so-dien-thoai';
 
 export class DangKyDTO {
-    @IsEmail()
+    @IsEmail({}, { message: 'Email không đúng định dạng' })
     email: string
 
     @IsString()
@@ -10,7 +10,7 @@ export class DangKyDTO {
     password: string
 
     @IsString()
-    @IsNotEmpty()
+    @IsNotEmpty({ message: 'Vui lòng nhập họ tên' })
     hoTen: string
 
     @LaSoDienThoai()

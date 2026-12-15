@@ -5,7 +5,7 @@ import api from '../lib/api'
 import { anhTheoDuongDan } from '../lib/duongDanAnh'
 import { layThongBaoLoi } from '../lib/thongBaoLoi'
 
-const DUNG_LUONG_TOI_DA = 2 * 1024 * 1024
+const DUNG_LUONG_TOI_DA = 4 * 1024 * 1024
 
 type Props = {
   label: string
@@ -28,7 +28,7 @@ export default function VungTaiAnh({ label, hint, value, onChange, multiple, max
 
     const tepQuaLon = cacTep.find((tep) => tep.size > DUNG_LUONG_TOI_DA)
     if (tepQuaLon) {
-      setLoi(`"${tepQuaLon.name}" lớn hơn 2MB`)
+      setLoi(`"${tepQuaLon.name}" lớn hơn 4MB`)
       return
     }
 

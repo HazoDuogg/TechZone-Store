@@ -116,7 +116,6 @@ CREATE TABLE don_hang (
   so_dien_thoai   VARCHAR(15)  NOT NULL,
   email           VARCHAR(100) NULL,
   dia_chi         VARCHAR(255) NOT NULL,
-  canh_bao_dia_chi BOOLEAN NOT NULL DEFAULT FALSE,
   phi_van_chuyen  DECIMAL(12,0) NOT NULL DEFAULT 0,
   tien_giam       DECIMAL(12,0) NOT NULL DEFAULT 0,
   trang_thai      ENUM('cho_xac_nhan','da_xac_nhan','dang_giao','hoan_tat','da_huy') NOT NULL DEFAULT 'cho_xac_nhan',

@@ -103,7 +103,7 @@ export default function TabDanhMuc() {
             {loi && <p className="text-sm font-semibold text-danger">{loi}</p>}
             <TruongNhap name="ten" label="Tên danh mục" required defaultValue={danhMucDangSua?.ten} />
             <TruongNhap name="moTa" label="Mô tả (không bắt buộc)" defaultValue={danhMucDangSua?.moTa ?? ''} />
-            <VungTaiAnh label="Ảnh danh mục" hint="Ảnh JPG, PNG hoặc WebP, tối đa 2MB. Nên dùng ảnh vuông, hiện ở ô danh mục trang chủ." value={anh} onChange={setAnh} />
+            <VungTaiAnh label="Ảnh danh mục" hint="Ảnh JPG, PNG hoặc WebP, tối đa 4MB. Nên dùng ảnh vuông, hiện ở ô danh mục trang chủ." value={anh} onChange={setAnh} />
             <div className="flex justify-end gap-2 pt-2">
               <Nut type="button" variant="soft" onClick={() => setDangSua(null)}>
                 Hủy

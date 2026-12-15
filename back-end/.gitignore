@@ -38,3 +38,7 @@ Thumbs.db
 .tmp
 
 /uploads
+
+# kết quả chạy bộ kiểm thử API
+/kiem-thu/ket-qua.json
+/kiem-thu/tra-loi-gemini.txt

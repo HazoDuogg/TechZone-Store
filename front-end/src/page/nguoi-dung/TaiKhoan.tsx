@@ -67,12 +67,12 @@ export function DangNhap() {
     >
       <form onSubmit={onSubmit} className="space-y-4">
         {error && <p className="text-sm font-semibold text-danger">{error}</p>}
-        <TruongNhap type="email" label="Email" placeholder="abc@gmail.com" autoComplete="email" value={email} onChange={(e) => setEmail(e.currentTarget.value)} />
+        <TruongNhap type="email" label="Email" placeholder="abc@gmail.com" required autoComplete="email" value={email} onChange={(e) => setEmail(e.currentTarget.value)} />
         <TruongNhap
           type="password"
           label="Mật khẩu"
           placeholder="*********"
-          autoComplete="current-password"
+          required autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.currentTarget.value)}
         />
@@ -138,14 +138,14 @@ export function DangKy() {
     >
       <form onSubmit={onSubmit} className="space-y-4">
         {error && <p className="text-sm font-semibold text-danger">{error}</p>}
-        <TruongNhap label="Họ và tên" placeholder="Nguyễn Văn A" autoComplete="name" value={name} onChange={(e) => setName(e.currentTarget.value)} />
-        <TruongNhap label="Số điện thoại" placeholder="0812312312" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.currentTarget.value)} />
-        <TruongNhap type="email" label="Email" placeholder="abc@gmail.com" autoComplete="email" value={email} onChange={(e) => setEmail(e.currentTarget.value)} />
+        <TruongNhap label="Họ và tên" placeholder="Nguyễn Văn A" required autoComplete="name" value={name} onChange={(e) => setName(e.currentTarget.value)} />
+        <TruongNhap label="Số điện thoại" placeholder="0812312312" required autoComplete="tel" value={phone} onChange={(e) => setPhone(e.currentTarget.value)} />
+        <TruongNhap type="email" label="Email" placeholder="abc@gmail.com" required autoComplete="email" value={email} onChange={(e) => setEmail(e.currentTarget.value)} />
         <TruongNhap
           type="password"
           label="Mật khẩu"
           placeholder="*********"
-          autoComplete="new-password"
+          required autoComplete="new-password"
           hint="Tối thiểu 6 ký tự"
           value={password}
           onChange={(e) => setPassword(e.currentTarget.value)}
@@ -154,7 +154,7 @@ export function DangKy() {
           type="password"
           label="Nhập lại mật khẩu"
           placeholder="*********"
-          autoComplete="new-password"
+          required autoComplete="new-password"
           value={confirmPass}
           onChange={(e) => setConfirmPass(e.currentTarget.value)}
         />

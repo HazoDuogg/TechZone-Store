@@ -5,11 +5,11 @@ export class GoiYDiaChiDTO {
     @IsString()
     @MinLength(5)
     @MaxLength(150)
-    tuKhoa!: string
+    tuKhoa: string
 
     @LaTinhThanh()
-    tinhThanh!: string
+    tinhThanh: string
 
     @LaPhuongXa('tinhThanh')
-    phuongXa!: string
+    phuongXa: string
 }

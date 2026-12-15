@@ -109,7 +109,7 @@ function FormSanPham({ chiTiet, cacDanhMuc, onDong, onLuu }: Omit<Props, 'idSanP
         onChange={setAnh}
         multiple
         max={8}
-        hint="Ảnh WebP, JPG hoặc PNG, tối đa 2MB mỗi ảnh, tối đa 8 ảnh. Ảnh đầu tiên là ảnh chính hiện ở danh sách."
+        hint="Ảnh WebP, JPG hoặc PNG, tối đa 4MB mỗi ảnh, tối đa 8 ảnh. Ảnh đầu tiên là ảnh chính hiện ở danh sách."
       />
       <div className="flex justify-end gap-2 pt-2">
         <Nut type="button" variant="soft" onClick={onDong}>

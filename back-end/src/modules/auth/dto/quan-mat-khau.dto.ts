@@ -1,6 +1,6 @@
 import { IsEmail } from "class-validator";
 
 export class QuenMatKhauDTO {
-    @IsEmail()
+    @IsEmail({}, { message: 'Email không đúng định dạng' })
     email: string
 }

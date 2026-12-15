@@ -19,7 +19,7 @@ export class TaiAnhController {
                 destination: THU_MUC_ANH,
                 filename: (_req, tep, tra) => tra(null, randomBytes(12).toString('hex') + '.' + DUOI_THEO_LOAI[tep.mimetype]),
             }),
-            limits: { fileSize: 2 * 1024 * 1024, files: 1 },
+            limits: { fileSize: 4 * 1024 * 1024, files: 1 },
             fileFilter: (_req, tep, tra) =>
                 Object.hasOwn(DUOI_THEO_LOAI, tep.mimetype) ? tra(null, true) : tra(new BadRequestException('Chỉ nhận ảnh JPG, PNG hoặc WebP'), false),
         }),

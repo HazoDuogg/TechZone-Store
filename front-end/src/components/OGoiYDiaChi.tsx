@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { TruongNhap } from './GiaoDienCoBan'
 import { useDebounce } from '../hooks/useDebounce'
 import { useTaiDuLieu } from '../hooks/useTaiDuLieu'
@@ -7,17 +7,21 @@ type Props = {
   tinhThanh: string | null
   phuongXa: string | null
   giaTriBanDau: string
+  onKiemTra?: (choPhepDat: boolean) => void
 }
 
-export default function OGoiYDiaChi({ tinhThanh, phuongXa, giaTriBanDau }: Props) {
+export default function OGoiYDiaChi({ tinhThanh, phuongXa, giaTriBanDau, onKiemTra }: Props) {
   const [giaTri, setGiaTri] = useState(giaTriBanDau)
-  const [daBam, setDaBam] = useState(false)
   const [mo, setMo] = useState(false)
   const tuKhoa = useDebounce(giaTri.trim(), 250)
-  const canTim = daBam && tinhThanh && phuongXa && tuKhoa.length >= 5
-  const { duLieu, dangTai } = useTaiDuLieu<{ timThay: boolean; goiY: string[] }>(canTim ? '/tra-cuu-dia-chi/goi-y' : null, { tuKhoa, tinhThanh, phuongXa })
+  const canTim = Boolean(tinhThanh && phuongXa && tuKhoa.length >= 5)
+  const { duLieu, dangTai, loi } = useTaiDuLieu<{ timThay: boolean; goiY: string[] }>(canTim ? '/tra-cuu-dia-chi/goi-y' : null, { tuKhoa, tinhThanh, phuongXa })
   const cacGoiY = canTim ? (duLieu?.goiY ?? []) : []
-  const khongTimThay = canTim && !dangTai && tuKhoa === giaTri.trim() && duLieu?.timThay === false
+  const daKiemTra = canTim && !dangTai && tuKhoa === giaTri.trim()
+  const khongTimThay = daKiemTra && duLieu?.timThay === false
+  const choPhepDat = daKiemTra && (Boolean(loi) || duLieu?.timThay === true)
+
+  useEffect(() => onKiemTra?.(choPhepDat), [choPhepDat, onKiemTra])
 
   return (
     <div className="relative sm:col-span-2">
@@ -29,10 +33,7 @@ export default function OGoiYDiaChi({ tinhThanh, phuongXa, giaTriBanDau }: Props
         placeholder="Số nhà, tên đường (hoặc thôn, xóm, ấp)"
         autoComplete="off"
         value={giaTri}
-        onFocus={() => {
-          setDaBam(true)
-          setMo(true)
-        }}
+        onFocus={() => setMo(true)}
         onChange={(e) => {
           setGiaTri(e.currentTarget.value)
           setMo(true)
@@ -61,9 +62,9 @@ export default function OGoiYDiaChi({ tinhThanh, phuongXa, giaTriBanDau }: Props
           ))}
         </ul>
       )}
-      {!mo && khongTimThay && (
-        <p role="status" className="mt-1 text-sm text-muted">
-          Chưa tìm thấy địa chỉ này trên bản đồ. Vui lòng kiểm tra lại, nếu đúng bạn vẫn đặt hàng được.
+      {khongTimThay && (!mo || cacGoiY.length === 0) && (
+        <p role="alert" className="mt-1 text-sm font-semibold text-danger">
+          Không tìm thấy địa chỉ này trên bản đồ. Hãy chọn một địa chỉ trong gợi ý hoặc kiểm tra lại.
         </p>
       )}
     </div>

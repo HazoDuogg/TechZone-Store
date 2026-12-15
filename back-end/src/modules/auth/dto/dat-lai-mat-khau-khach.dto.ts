@@ -1,7 +1,7 @@
 import { IsEmail, IsString, Length, Matches } from "class-validator"
 
 export class DatLaiMatKhauKhachDTO {
-    @IsEmail()
+    @IsEmail({}, { message: 'Email không đúng định dạng' })
     email: string
 
     @Matches(/^[0-9]{6}$/, { message: 'Mã gồm 6 số' })
