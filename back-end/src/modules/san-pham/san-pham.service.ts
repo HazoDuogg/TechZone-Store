@@ -7,6 +7,7 @@ import { ChiTietSanPham } from './entities/chi-tiet-san-pham.entities';
 import { LocSanPhamDTO } from './dto/loc-san-pham.dto';
 import { LocSanPhamQuanTriDTO } from './dto/loc-san-pham-quan-tri.dto';
 import { TaoSanPhamDTO } from './dto/tao-san-pham.dto';
+import { tonCoTheBanSql } from '../../common/utils/ton-co-the-ban';
 import { boGiaTriUndefined } from '../../common/utils/bo-gia-tri-undefined';
 import { CapNhatSanPhamDTO } from './dto/cap-nhat-san-pham.dto';
 import { DanhMuc } from '../danh-muc/entities/danh-muc.entities';
@@ -36,7 +37,7 @@ export class SanPhamService {
     if (loc.giaTu !== undefined) query.andWhere('sp.gia >= :giaTu', { giaTu: loc.giaTu })
     if (loc.giaDen !== undefined) query.andWhere('sp.gia <= :giaDen', { giaDen: loc.giaDen })
     if (loc.conHang) {
-      query.andWhere("EXISTS (SELECT 1 FROM chi_tiet_san_pham c WHERE c.id_san_pham = sp.id AND c.trang_thai = 'trong_kho')")
+      query.andWhere(`${tonCoTheBanSql('sp')} > 0`)
     }
 
     if (loc.sapXep === 'gia-tang') query.orderBy('sp.gia', 'ASC').addOrderBy('sp.id', 'ASC')
@@ -155,17 +156,17 @@ export class SanPhamService {
     return ketQua
   }
 
-  private async layTonKho(ids: number[]) {
+  private async layTonKho(ids: number[], truHangDangGiu = true) {
     const ketQua = new Map<number, number>()
     if (ids.length === 0) return ketQua
 
-    const dong = await this.chiTietSanPhamRepo.createQueryBuilder('c')
-      .select('c.id_san_pham', 'idSanPham')
-      .addSelect('COUNT(*)', 'soLuong')
-      .where('c.id_san_pham IN (:...ids)', { ids })
-      .andWhere("c.trang_thai = 'trong_kho'")
-      .groupBy('c.id_san_pham')
-      .getRawMany<{ idSanPham: number; soLuong: string }>()
+    const bieuThuc = truHangDangGiu
+      ? tonCoTheBanSql('sp')
+      : "(SELECT COUNT(*) FROM chi_tiet_san_pham c WHERE c.id_san_pham = sp.id AND c.trang_thai = 'trong_kho')"
+    const dong = await this.dataSource.query<{ idSanPham: number; soLuong: string }[]>(
+      `SELECT sp.id AS idSanPham, ${bieuThuc} AS soLuong FROM san_pham sp WHERE sp.id IN (?)`,
+      [ids],
+    )
 
     for (const d of dong) ketQua.set(d.idSanPham, Number(d.soLuong))
     return ketQua
@@ -248,7 +249,7 @@ export class SanPhamService {
 
     const ids = dsSanPham.map((sp) => sp.id)
     const anhTheoSp = await this.layAnh(ids)
-    const tonTheoSp = await this.layTonKho(ids)
+    const tonTheoSp = await this.layTonKho(ids, false)
 
     return {
       duLieu: dsSanPham.map((sp) => ({
@@ -279,7 +280,7 @@ export class SanPhamService {
     }
 
     const anhTheoSp = await this.layAnh([id])
-    const tonTheoSp = await this.layTonKho([id])
+    const tonTheoSp = await this.layTonKho([id], false)
 
     return {
       id: sanPham.id,

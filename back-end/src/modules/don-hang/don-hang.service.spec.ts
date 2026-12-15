@@ -78,12 +78,8 @@ describe('DonHangService', () => {
       expect(dataSource.transaction).not.toHaveBeenCalled()
     })
 
-    it('từ chối khi số lượng trong kho không đủ', async () => {
-      const truyVan = {
-        select: () => truyVan, addSelect: () => truyVan, where: () => truyVan, andWhere: () => truyVan, groupBy: () => truyVan,
-        getRawMany: async () => [{ idSanPham: 1, soLuong: '1' }],
-      }
-      const manager = { find: async () => [{ id: 1, ten: 'CPU', gia: 1 }], createQueryBuilder: () => truyVan }
+    it('từ chối khi số lượng còn đặt được (kho trừ hàng các đơn chờ xác nhận) không đủ', async () => {
+      const manager = { find: async () => [{ id: 1, ten: 'CPU', gia: 1 }], query: async () => [{ idSanPham: 1, soLuong: '1' }] }
       dataSource.transaction.mockImplementation((chay) => chay(manager))
       await expect(service.datHang(don)).rejects.toThrow(new ConflictException('"CPU" chỉ còn 1 sản phẩm trong kho'))
     })

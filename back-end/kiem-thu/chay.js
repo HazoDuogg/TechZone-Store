@@ -299,12 +299,13 @@ async function main() {
     mong(await taoMa({ ma: 'HETHAN' }), 201)
     await sql("UPDATE ma_giam_gia SET ngay_het_han = ? WHERE ma='HETHAN'", [ngay(-1)])
     let donVangLai, donKhach
-    await kb('Khách vãng lai đặt hàng thanh toán khi nhận', 'Tạo đơn "Chờ xác nhận" với mã ngẫu nhiên dạng TZ + 8 ký tự; chưa trừ tồn kho', async () => {
-      const truoc = await tonKho(spNhieu[0].id)
+    const conDatDuoc = async (id) => (await goi('GET', '/san-pham/' + id)).d.tonKho
+    await kb('Khách vãng lai đặt hàng thanh toán khi nhận', 'Tạo đơn "Chờ xác nhận" với mã ngẫu nhiên dạng TZ + 8 ký tự; chưa gán serial, nhưng số còn đặt được giảm theo đơn', async () => {
+      const truoc = await tonKho(spNhieu[0].id), datDuocTruoc = await conDatDuoc(spNhieu[0].id)
       const r = mong(await datHang(spNhieu[0].id, 2), 201)
       donVangLai = r.d.ma
-      can(/^TZ[0-9A-F]{8}$/.test(r.d.ma) && r.d.trangThai === 'cho_xac_nhan' && (await tonKho(spNhieu[0].id)) === truoc, JSON.stringify(r.d))
-      return `Đơn ${r.d.ma}, tồn kho giữ nguyên`
+      can(/^TZ[0-9A-F]{8}$/.test(r.d.ma) && r.d.trangThai === 'cho_xac_nhan' && (await tonKho(spNhieu[0].id)) === truoc && (await conDatDuoc(spNhieu[0].id)) === datDuocTruoc - 2, JSON.stringify(r.d))
+      return `Đơn ${r.d.ma}, serial chưa gán, số còn đặt được giảm 2`
     })
     await kb('Đặt số lượng lớn hơn tồn kho', 'Bị từ chối (409), không tạo đơn', async () => mota(mong(await datHang(spNhieu[0].id, 100), 409)))
     await kb('Đặt hàng với phường/xã không thuộc tỉnh và địa chỉ thiếu số nhà', 'Bị từ chối (400)', async () => mota(mong(await goi('POST', '/don-hang', { body: { cacDong: [{ idSanPham: spNhieu[0].id, soLuong: 1 }], tenNguoiNhan: 'A', soDienThoai: '0912345678', tinhThanh, phuongXa: 'Không có', diaChiChiTiet: 'abc' } }), 400)))
@@ -665,12 +666,14 @@ async function main() {
       mong(await goi('PATCH', '/san-pham/' + id, { token: admin, body: { gia: 100000, anh: ['san-pham/kiem-thu/anh-1'], trangThai: 'dang_ban' } }), 200)
       return id
     }
-    await kb('Hai đơn cùng đặt chiếc cuối cùng rồi xác nhận cùng lúc', 'Cả hai đơn được ghi nhận nhưng chỉ một đơn được xác nhận, không bán vượt tồn', async () => {
+    await kb('Hai đơn cùng đặt chiếc cuối cùng', 'Chỉ một đơn được tạo, đơn kia bị từ chối ngay lúc đặt, không bán vượt tồn', async () => {
       const id = await chiConMot()
-      const a = mong(await datHang(id), 201).d.ma, b = mong(await datHang(id), 201).d.ma
-      const rs = await Promise.all([doiTrangThai(a, 'da_xac_nhan'), doiTrangThai(b, 'da_xac_nhan')])
-      can(rs.map((r) => r.s).sort().join() === '200,409' && (await tonKho(id)) === 0, rs.map((r) => r.s).join())
-      return 'Một đơn thành công; đơn còn lại: ' + mota(rs.find((r) => r.s === 409))
+      const rs = await Promise.all([datHang(id), datHang(id)])
+      can(rs.map((r) => r.s).sort().join() === '201,409', rs.map((r) => r.s).join())
+      const ma = rs.find((r) => r.s === 201).d.ma
+      mong(await doiTrangThai(ma, 'da_xac_nhan'), 200)
+      can((await tonKho(id)) === 0, 'tồn kho phải về 0')
+      return 'Một đơn được tạo và xác nhận được; đơn còn lại: ' + mota(rs.find((r) => r.s === 409))
     })
     await kb('Khách hủy đơn đúng lúc nhân viên xác nhận', 'Không có đơn vừa bị hủy vừa còn giữ serial', async () => {
       const id = await chiConMot()
@@ -693,6 +696,18 @@ async function main() {
       const tao = rs.filter((r) => r.s === 201).length
       can(tao === 1, `${tao} phiếu, mã trả về: ${rs.map((r) => r.s).join()}`)
       return `1 phiếu được tạo, ${rs.length - 1} yêu cầu còn lại bị từ chối`
+    })
+
+    await kb('Đặt chiếc cuối rồi hủy đơn', 'Chiếc cuối được giữ cho đơn đầu, hủy đơn thì trả lại cho người khác đặt', async () => {
+      const id = await chiConMot()
+      const ma = mong(await datHang(id), 201).d.ma
+      const dangGiu = await conDatDuoc(id)
+      const donHai = mota(mong(await datHang(id), 409))
+      mong(await goi('POST', `/don-hang/${ma}/huy`), 200)
+      const saiHuy = await conDatDuoc(id)
+      mong(await datHang(id), 201)
+      can(dangGiu === 0 && saiHuy === 1, `${dangGiu} khi đang giữ, ${saiHuy} sau khi hủy`)
+      return `Đang giữ còn 0, đơn thứ hai: ${donHai}; hủy xong còn 1 và đặt lại được`
     })
 
     // ========== TRỢ LÝ AI ==========

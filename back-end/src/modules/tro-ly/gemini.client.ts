@@ -15,7 +15,7 @@ export type PhanHoiGemini = {
   promptFeedback?: { blockReason?: string }
 }
 
-const CAC_MAU_HINH_MAC_DINH = 'gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3-flash-preview'
+const CAC_MAU_HINH_MAC_DINH = 'gemini-3.5-flash-lite,gemini-3-flash-preview,gemini-3.1-flash-lite'
 const DIA_CHI_MAC_DINH = 'https://generativelanguage.googleapis.com'
 const THOI_GIAN_CHO_MS = 30_000
 const CAC_MA_LOI_DUNG_MAU_DU_PHONG = [404, 429, 500, 502, 503, 504]

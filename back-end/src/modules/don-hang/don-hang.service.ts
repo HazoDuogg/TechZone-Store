@@ -3,7 +3,6 @@ import { DonHang } from './entities/don-hang.entities';
 import { DataSource, In, SelectQueryBuilder } from 'typeorm';
 import { MaGiamGiaService } from '../ma-giam-gia/ma-giam-gia.service';
 import { SanPham } from '../san-pham/entities/san-pham.entities';
-import { ChiTietSanPham } from '../san-pham/entities/chi-tiet-san-pham.entities';
 import { KhachHang } from '../khach-hang/entities/khach-hang.entities';
 import { randomBytes } from 'crypto';
 import { ghepDiaChi } from '../../common/utils/dinh-dang-dia-chi';
@@ -15,6 +14,7 @@ import { DonHangQuanLyService } from './don-hang-quan-ly.service';
 import { TrangThaiDonHang } from '../../common/enums/trang-thai-don-hang.enum';
 import { VaiTro } from '../../common/enums/vai-tro.enum';
 import type { NguoiDungHienTai } from '../../common/guards/jwt-auth.guard';
+import { tonCoTheBanSql } from '../../common/utils/ton-co-the-ban';
 import { BanDoService, THONG_BAO_KHONG_CO_TREN_BAN_DO } from '../tra-cuu-dia-chi/ban-do.service';
 
 const PHI_VAN_CHUYEN = 30_000
@@ -38,18 +38,15 @@ export class DonHangService {
     }
 
     return this.dataSource.transaction(async (manager) => {
-      const dsSanPham = await manager.find(SanPham, { where: { id: In(ids), trangThai: 'dang_ban' } })
+      const dsSanPham = await manager.find(SanPham, { where: { id: In(ids), trangThai: 'dang_ban' }, order: { id: 'ASC' }, lock: { mode: 'pessimistic_write' } })
       if (dsSanPham.length !== ids.length) {
         throw new BadRequestException('Có sản phẩm không tồn tại hoặc đã ngừng bán')
       }
 
-      const dongTon = await manager.createQueryBuilder(ChiTietSanPham, 'c')
-        .select('c.id_san_pham', 'idSanPham')
-        .addSelect('COUNT(*)', 'soLuong')
-        .where('c.id_san_pham IN (:...ids)', { ids })
-        .andWhere("c.trang_thai = 'trong_kho'")
-        .groupBy('c.id_san_pham')
-        .getRawMany<{ idSanPham: number; soLuong: string }>()
+      const dongTon = await manager.query<{ idSanPham: number; soLuong: string }[]>(
+        `SELECT sp.id AS idSanPham, ${tonCoTheBanSql('sp')} AS soLuong FROM san_pham sp WHERE sp.id IN (?)`,
+        [ids],
+      )
       const tonTheoSp = new Map(dongTon.map((d) => [d.idSanPham, Number(d.soLuong)]))
 
       for (const sp of dsSanPham) {

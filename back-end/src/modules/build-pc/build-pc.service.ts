@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { tonCoTheBanSql } from '../../common/utils/ton-co-the-ban';
 import { NhuCauBuildPc } from './dto/de-xuat-build-pc.dto';
 
 type LinhKien = {
@@ -92,7 +93,7 @@ export class BuildPcService {
   private async layLinhKienConHang() {
     const query = await this.dataSource.query<(Omit<LinhKien, 'thongSo' | 'gia' | 'giaNiemYet' | 'tonKho'> & { gia: string; giaNiemYet: string | null; tonKho: string; thongSo: string | Record<string, string> | null })[]>(
       `SELECT sp.id, sp.ten, sp.thuong_hieu AS thuongHieu, sp.gia, sp.gia_niem_yet AS giaNiemYet, sp.thong_so AS thongSo, dm.ten AS danhMuc,
-              (SELECT COUNT(*) FROM chi_tiet_san_pham c WHERE c.id_san_pham = sp.id AND c.trang_thai = 'trong_kho') AS tonKho,
+              ${tonCoTheBanSql('sp')} AS tonKho,
               (SELECT a.duong_dan FROM anh_san_pham a WHERE a.id_san_pham = sp.id ORDER BY a.anh_chinh DESC, a.thu_tu ASC LIMIT 1) AS anh
        FROM san_pham sp
        JOIN danh_muc dm ON dm.id = sp.id_danh_muc
